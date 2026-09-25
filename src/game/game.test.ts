@@ -84,6 +84,7 @@ function deps(): GameDeps {
         playAbility: vi.fn(),
         honk: vi.fn(),
         sploosh: vi.fn(),
+        ding: vi.fn(),
         setEngine: vi.fn(),
       },
       'audio',
@@ -261,6 +262,7 @@ describe('createGame controller seam (Phase 2)', () => {
     // The proxy already enforced these sets at runtime; pinning the keys here
     // keeps the test honest if a member is ever added to a fake.
     expect(Object.keys(attached.audio).sort()).toEqual([
+      'ding',
       'honk',
       'play',
       'playAbility',
@@ -2114,6 +2116,25 @@ describe('the errand bell: asking the town from the HUD', () => {
 
     game.advance(1 / 60);
     expect(game.world.missions.isBusy()).toBe(true);
+  });
+
+  it('answers the ask with its own sound, and rings it for the child who asked', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+    const audio = vi.mocked(attached.audio);
+
+    game.callErrandNow();
+    expect(audio.ding).toHaveBeenCalledTimes(1);
+    // Asked, not started: the errand is still a frame away.
+    expect(game.world.mission.snapshot().state).toBe('idle');
+
+    // A town-offered errand must stay silent, or the child cannot tell their own
+    // ask from the town's own timing. Asserted through the bell's own
+    // withdrawal rather than a mission's state: the rotation draws from four
+    // errands, so the fire mission is only one of the four possible answers.
+    audio.ding.mockClear();
+    game.advance(1 / 60);
+    expect(audio.ding).not.toHaveBeenCalled();
+    expect(errandAvailability(attached)).toBe(false);
   });
 
   it('drops an ask that lands while a mission is already running', async () => {

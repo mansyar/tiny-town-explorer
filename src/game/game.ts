@@ -100,6 +100,12 @@ export interface GameAudio {
   honk(): void;
   /** The pond splash: a soft round drop of tones. */
   sploosh(): void;
+  /**
+   * The errand bell's answer. Its own voice and not `play` of a sample: the
+   * child asked, and the answer belongs to the ask rather than to the errand
+   * that follows, so a town-offered errand stays silent.
+   */
+  ding(): void;
   /** Set the engine's note from `VehicleSystem.engineRate`; `0` stops it. */
   setEngine(rate: number): void;
 }
@@ -1737,11 +1743,16 @@ export function createGame(deps: GameDeps): Game {
 
   /**
    * The errand bell was pressed. Synchronous on purpose, the same way a vehicle
-   * switch answers its tap: the answer is the errand arriving next frame, and
-   * anything the child can hear or see belongs in the DOM, not here. The sound
-   * is added in the audio task; this is the wiring.
+   * switch answers its tap: nothing here awaits, because the answer a child can
+   * hear has to land in the same turn as the finger. The errand itself arrives
+   * next frame, out of `tickPacers`.
    */
   function callErrandNow(): void {
+    // Answered here and not where the errand starts. A ding in `tickPacers`
+    // would sound for every errand in the town, including the ones the town
+    // offered by itself, and a child who asked has to be able to hear that the
+    // ask is what they heard.
+    audio.ding();
     rotation.callNow();
   }
 

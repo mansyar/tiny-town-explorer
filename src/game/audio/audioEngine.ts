@@ -84,6 +84,37 @@ export function jingleSchedule(startAt: number): readonly Tone[] {
   });
 }
 
+/**
+ * The errand bell's ding: the town answering a child who asked for something to
+ * do (spec FR4). Synthesized like the jingle rather than sampled, so the bell
+ * costs no audio file and no precache entry — the ninth clip in this file would
+ * have been the first one whose reason for existing was a feature that had not
+ * shipped yet.
+ *
+ * Two notes, rising, and both above the jingle's top (C6). The pitch is chosen
+ * to be the highest voice in the game: the bell is up high, and a child has to
+ * be able to tell "I asked and got one" from "the ice-cream truck sang". The
+ * second note rings for three times as long as the first, because a bell is
+ * struck and then left to ring.
+ */
+export const DING_STEPS: readonly {
+  readonly frequency: number;
+  readonly seconds: number;
+}[] = [
+  { frequency: 1174.66, seconds: 0.1 },
+  { frequency: 1567.98, seconds: 0.32 },
+];
+
+/** Lays the ding out from `startAt`, one note after another. */
+export function dingSchedule(startAt: number): readonly Tone[] {
+  let at = startAt;
+  return DING_STEPS.map((step) => {
+    const tone = { frequency: step.frequency, at, seconds: step.seconds };
+    at += step.seconds;
+    return tone;
+  });
+}
+
 /** The police car's two-tone boop: `cycles` warble steps from `startAt`. */
 export function sirenSchedule(startAt: number, cycles = 4): readonly Tone[] {
   const tones: Tone[] = [];
@@ -152,6 +183,12 @@ export interface AudioEngine {
   honk(): void;
   /** The pond splash (FR10): a soft round drop of tones. */
   sploosh(): void;
+  /**
+   * The errand bell's answer to a child who asked for an errand. Synthesized,
+   * and silent when muted or before the first gesture exactly as every other
+   * voice - not because this checks, but because it rides the same graph.
+   */
+  ding(): void;
   /** Set the engine's note from `VehicleSystem.engineRate`; `0` stops it. */
   setEngine(rate: number): void;
   dispose(): void;
@@ -356,6 +393,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     sploosh: () => {
       const { context: ctx } = graph();
       scheduleTones(splooshSchedule(ctx.currentTime + 0.02), 'sine');
+    },
+
+    ding: () => {
+      const { context: ctx } = graph();
+      // Triangle, the jingle's voice: warm and toy-like rather than the horn's
+      // square. Nothing here reads `muted` or `isUnlocked` — the mute gain node
+      // and the suspended context already decide whether this is heard.
+      scheduleTones(dingSchedule(ctx.currentTime + 0.02), 'triangle');
     },
 
     dispose: () => {

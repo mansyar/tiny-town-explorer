@@ -174,7 +174,9 @@ describe('the errand bell', () => {
     // three per voice would be testing the graph nine times over — and a voice
     // that checked `muted` itself would be a second writer of mute state.
     const horn = hornSchedule(0);
-    expect(Object.keys(dingSchedule(0)[0] ?? {}).sort()).toEqual(Object.keys(horn[0] ?? {}).sort());
+    expect(Object.keys(dingSchedule(0)[0] ?? {}).sort()).toEqual(
+      Object.keys(horn[0] ?? {}).sort(),
+    );
   });
 });
 
