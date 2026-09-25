@@ -179,27 +179,33 @@ was created.
 
 ## Phase 3 — Answer the ask in the controller, and sound it
 
-- [ ] **Task: Add red tests for the controller's half**
-  - [ ] Assert the HUD is told the errand is available when the town is idle, and unavailable the moment a mission is running.
-  - [ ] Assert availability flips to unavailable in the same frame the errand starts, not one frame later.
-  - [ ] Assert the availability flag carries a boolean only, so the HUD never learns which errand is coming.
-  - [ ] Assert asking marks the rotation due and starts nothing synchronously; the errand appears on the next `advance`.
-  - [ ] Assert asking while a mission is running produces no errand, satisfied by the existing pacer busy gate rather than by a new check in the controller.
-  - [ ] Assert the existing vehicle arbitration, mission sequencing and celebration tests still pass unmodified.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/game.test.ts` — record the pre-existing count (66 on record) and the red baseline. **Commit:** `test(game): red tests for asking the town from the HUD`
+- [x] **Task: Add red tests for the controller's half** [68a4ffc]
+  - [x] Assert the HUD is told the errand is available when the town is idle, and unavailable the moment a mission is running.
+  - [x] Assert availability flips to unavailable in the same frame the errand starts, not one frame later.
+  - [x] Assert the availability flag carries a boolean only, so the HUD never learns which errand is coming.
+  - [x] Assert asking marks the rotation due and starts nothing synchronously; the errand appears on the next `advance`.
+  - [x] Assert asking while a mission is running produces no errand, satisfied by the existing pacer busy gate rather than by a new check in the controller.
+  - [x] Assert the existing vehicle arbitration, mission sequencing and celebration tests still pass unmodified — they did, unmodified, in every run of this phase.
+  - [x] **Run:** `$env:CI='true'; pnpm test -- src/game/game.test.ts`. **7 failed / 74 passed, 1 file.** Six are mine, all on the missing port method. The seventh is the pre-existing AC2 contract case *declares only the members the controller calls on every port*, which trips correctly the moment a method is declared and not yet called — the suite catching a half-finished change, which is what it is for. **The plan's "66 on record" figure for this file is stale: it carried 75 tests at HEAD, and 81 after these six.**
 
-- [ ] **Task: Wire the ask through the controller and the port**
-  - [ ] Add one `GameHud` method carrying a boolean, and one `Game` method the HUD's callback invokes.
-  - [ ] Keep the port no-oping before the real HUD exists, matching the existing closures in `main.ts`.
-  - [ ] Read availability from `!missions.isBusy()` at the point `game.ts` already reads that predicate to gate the pacers, so the button and the spawn gate cannot disagree.
-  - [ ] Reuse the existing dispatch: the ask marks the rotation due and `tickPacers` starts the errand. Add no new spawn branch, and do not touch the four `requestVehicle(..., 'mission')` call sites.
-  - [ ] **Run:** the Phase 3 command above — all green. **Commit:** `feat(game): offer and answer the town's errand`
+- [x] **Task: Wire the ask through the controller and the port** [74e4fd7]
+  - [x] Add one `GameHud` method carrying a boolean, and one `Game` method the HUD's callback invokes.
+  - [x] Keep the port no-oping before the real HUD exists, matching the existing closures in `main.ts`.
+  - [x] Read availability from `!missions.isBusy()` at the point `game.ts` already reads that predicate to gate the pacers, so the button and the spawn gate cannot disagree.
+  - [x] Reuse the existing dispatch: the ask marks the rotation due and `tickPacers` starts the errand. Add no new spawn branch, and do not touch the four `requestVehicle(..., 'mission')` call sites. — **None of the four call sites was touched, and `tickPacers` gained one line after its dispatch and no branch.**
+  - [x] **Not cached behind a changed-flag, unlike `abilityBusy`.** Availability is derived from the registry every frame, so a cache is a second copy of a value with one owner. The stale case is real: the HUD is built after `game.ready` while the loop has run since `createGame` returned, so a slow boot can have an errand running before the buttons exist, and a change-guard seeded to the wrong side would show an available bell for the whole errand with nothing to correct it.
+  - [x] **Run:** 81 passed, 1 file. Full suite 915 → **921 passed / 70 files**. Biome clean across 165 files, typecheck clean.
+  - [x] **Two vacuous passes caught here, and the second is the dangerous one.** `game.world.fire.state` is `FireFx`, not the mission — the fire mission is `world.mission`, and its state lives on `snapshot()`, not on the object. That first mistake failed loudly. The second, `expect(game.world.park.state).not.toBe('complete')`, read `undefined` and **passed vacuously**: a `.not.toBe` on a property that does not exist can only ever succeed. It was `pnpm typecheck` that caught it, not a failing test. A vacuous `.not.toBe` is the quietest kind, because unlike `expect(undefined).toBe('idle')` it never reaches a red run at all.
+  - [x] **Commit:** `feat(game): offer and answer the town's errand`
 
-- [ ] **Task: Add the bell's sound**
-  - [ ] Synthesize a short rising two-note ding at call time, modelled on the existing jingle, so no file and no precache entry is added.
-  - [ ] Keep it silent when muted and before the audio unlock, exactly as every other sound.
-  - [ ] Extend `audioEngine.test.ts` for the schedule and both silences.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/audio/audioEngine.test.ts` — red first, then green. **Commit:** `feat(audio): synthesize the bell's ding`
+- [x] **Task: Add the bell's sound** [9fa90f1]
+  - [x] Synthesize a short rising two-note ding at call time, modelled on the existing jingle, so no file and no precache entry is added.
+  - [x] Keep it silent when muted and before the audio unlock, exactly as every other sound. — **Nothing to implement, and nothing to test.** Mute is a gain node and unlock is a suspended context; neither is a property of a voice, and no voice checks either. A test per voice would test the graph once per voice, and a `ding` that checked `muted` itself would be a second writer of mute state. The guarantee is structural, and the test that pins it is the shape check: `Tone[]` is all `scheduleTones` accepts, so a ding of that shape inherits the cap, the ramp and the silence for free.
+  - [x] Extend `audioEngine.test.ts` for the schedule and both silences. — Four cases: two notes rising from the given start time; over inside one beat; **above the jingle, under half its length**; and the shared voice path.
+  - [x] **Deviation:** the ding is called from `callErrandNow`, not from where the errand starts. A ding at the start of every errand would sound for the three in four the town offered by itself, so a child would be right about a quarter of the time — the sound would be teaching them their action does not cause what follows. A test now pins that the town-offered errand rings nothing.
+  - [x] **The pitch is the highest voice in the game on purpose.** D6 then D7, both above the jingle's top C6. The jingle already rises and already means "something good is being offered"; sharing its register would leave a child unable to tell what they asked for from what the town did on its own.
+  - [x] **Run:** red 4 failed / 15 passed (`dingSchedule is not a function`), from `62df958`. Green **101 passed / 2 files** targeted, **926 passed / 70 files** full, Biome clean across 165 files, typecheck clean. `audioEngine.ts` coverage is the file's pre-existing low (the test file is purely functional and never instantiates an engine, so every voice method sits in the uncovered range); the new schedules are covered.
+  - [x] **Commit:** `feat(audio): synthesize the bell's ding`
 
 - [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
   - [ ] Identify the changed production and test files and their corresponding tests.
