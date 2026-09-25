@@ -55,6 +55,15 @@ export interface MissionRotation {
   /** The mission that went last, or `undefined` before the first draw. */
   lastMissionId(): MissionId | undefined;
   /**
+   * Asks the town for its next errand now, ahead of the calm gap.
+   *
+   * The errand chosen is the one the rotation would have drawn anyway, minus
+   * the one that just ran: the ask changes *when*, never *which*, so the
+   * town cannot be argued into a particular errand. Nothing is drawn here —
+   * `update` stays the only place a mission id appears.
+   */
+  callNow(): void;
+  /**
    * Ticks the calm gap and returns the mission to run, if it is time.
    *
    * `busy` is true while any mission is already running: the countdown pauses
@@ -88,6 +97,7 @@ export function createMissionRotation(options: MissionRotationOptions): MissionR
     // Justified upcast: every pool member was handed in as a MissionId, so
     // the pacer can only ever remember one.
     lastMissionId: () => pacer.lastHouseId() as MissionId | undefined,
+    callNow: () => pacer.callNow(),
     update: (deltaSeconds, busy) =>
       pacer.update(deltaSeconds, busy) as MissionId | undefined,
   };
