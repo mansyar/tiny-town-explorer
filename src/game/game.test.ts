@@ -271,6 +271,7 @@ describe('createGame controller seam (Phase 2)', () => {
       'setAbilityBusy',
       'setAbilityVisible',
       'setActive',
+      'setErrandAvailable',
       'setPending',
       'setPolicePulse',
     ]);
@@ -2130,8 +2131,8 @@ describe('the errand bell: asking the town from the HUD', () => {
     // is a pointerdown already in flight when the errand started. Ten idle
     // seconds of ticking later the town is still on the park errand and no
     // second errand has opened behind it.
-    expect(game.world.park.state).not.toBe('complete');
-    expect(game.world.fire.state).toBe('idle');
+    expect(game.world.park.snapshot().state).not.toBe('complete');
+    expect(game.world.mission.snapshot().state).toBe('idle');
     expect(errandAvailability(attached)).toBe(false);
   });
 });

@@ -123,6 +123,12 @@ export interface GameHud {
    * withdraw that answer when the request settles. `undefined` means none.
    */
   setPending(id: VehicleId | undefined): void;
+  /**
+   * Whether the errand bell should be on screen. A boolean and never a mission
+   * id: the bell must not be able to name the errand that is coming, or the
+   * HUD would become a second place that knows.
+   */
+  setErrandAvailable(available: boolean): void;
 }
 
 /**
@@ -293,6 +299,16 @@ export interface Game {
   startPark(): void;
   /** Draws the pup's round: hiding spot, owner house, whine and police ask. */
   startPuppy(): void;
+  /**
+   * The errand bell: the kid asked the town for something to do (spec FR3).
+   *
+   * This only marks the calm gap due. The errand itself starts on the next
+   * frame in `tickPacers`, which stays the one place an errand starts — so the
+   * ask cannot race the rotation into a second spawn path, and an ask that
+   * lands while an errand is already running is dropped by the pacer's own busy
+   * gate rather than by a second check here.
+   */
+  callErrandNow(): void;
   /** Puts a fire on a lot: mission state, visual and alarm in one step. */
   lightFire(houseId: string): boolean;
   /** Opens an order at a lot: mission state and cone icon in one step. */
@@ -1279,6 +1295,23 @@ export function createGame(deps: GameDeps): Game {
     } else if (due === 'puppy') {
       startPuppy();
     }
+
+    // The errand bell is offered only while the town is idle (spec FR2), from
+    // the same predicate that gated the dispatch above — one rule, read twice,
+    // so the button and the spawn gate cannot disagree about whether the town
+    // is free.
+    //
+    // Read *after* the dispatch, not before: an errand that starts in this
+    // frame has to withdraw the bell in this same frame, or a child can spend
+    // the whole errand tapping a control that will not answer.
+    //
+    // Deliberately not cached behind a "changed" flag the way `abilityBusy` is.
+    // Availability is derived from the registry every frame rather than being
+    // an event, and a cache here goes stale the moment the HUD is built after
+    // the state settled: a slow boot can have an errand running before the
+    // buttons exist, and the bell would then sit on screen for all of it with
+    // nothing left to tell the controller it was wrong.
+    hud.setErrandAvailable(!missions.isBusy());
   }
 
   /**
@@ -1702,6 +1735,16 @@ export function createGame(deps: GameDeps): Game {
     await requestVehicle(id, 'selection');
   }
 
+  /**
+   * The errand bell was pressed. Synchronous on purpose, the same way a vehicle
+   * switch answers its tap: the answer is the errand arriving next frame, and
+   * anything the child can hear or see belongs in the DOM, not here. The sound
+   * is added in the audio task; this is the wiring.
+   */
+  function callErrandNow(): void {
+    rotation.callNow();
+  }
+
   /** The car's live position, for the input router at the edge. */
   function carAt(): Vec2 {
     return carPosition();
@@ -1731,6 +1774,7 @@ export function createGame(deps: GameDeps): Game {
     honk,
     noteActivity,
     selectVehicle,
+    callErrandNow,
     pressAbility,
     carPosition: carAt,
     activeVehicle,
