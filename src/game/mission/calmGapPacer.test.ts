@@ -66,6 +66,39 @@ describe('the gap comes from the caller’s own numbers', () => {
   });
 });
 
+describe('the first gap is the caller’s too', () => {
+  it('opens on the first range when one is handed in', () => {
+    const first = { firstMaxSeconds: 25, firstMinSeconds: 15 };
+    expect(pacer({ ...first, random: fixedRandom(0) }).secondsUntilDue()).toBe(15);
+    expect(pacer({ ...first, random: fixedRandom(0.5) }).secondsUntilDue()).toBe(20);
+    expect(pacer({ ...first, random: fixedRandom(1) }).secondsUntilDue()).toBe(25);
+  });
+
+  it('defaults the first gap to the caller’s own range', () => {
+    // The pin that keeps `firePacer` and `iceCreamPacer` on the shipped 60-90s:
+    // a caller that says nothing about a first gap gets its own range twice
+    // over, so the town’s shorter first errand cannot leak into them.
+    expect(
+      pacer({ maxSeconds: 10, minSeconds: 5, random: fixedRandom(0.5) }).secondsUntilDue(),
+    ).toBe(7.5);
+  });
+
+  it('re-rolls the caller’s range after the first mission, not the first range', () => {
+    const unit = pacer({ firstMaxSeconds: 25, firstMinSeconds: 15 });
+    expect(unit.secondsUntilDue()).toBe(15);
+    untilDue(unit);
+    expect(unit.secondsUntilDue()).toBe(60);
+  });
+
+  it('holds the first gap back while the town is busy', () => {
+    const unit = pacer({ firstMaxSeconds: 25, firstMinSeconds: 15 });
+    for (let frame = 0; frame < 600; frame += 1) {
+      expect(unit.update(1 / 60, true)).toBeUndefined();
+    }
+    expect(unit.secondsUntilDue()).toBe(15);
+  });
+});
+
 describe('picking a house without the clock', () => {
   it('hands back a house and remembers it, leaving the countdown alone', () => {
     const unit = pacer();

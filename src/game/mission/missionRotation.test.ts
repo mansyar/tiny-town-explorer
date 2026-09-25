@@ -38,27 +38,32 @@ function untilDue(unit: ReturnType<typeof rotation>, limit = 300) {
 }
 
 describe('the shared calm gap', () => {
-  it('opens inside the shipped 60–90s window at both ends', () => {
-    expect(rotation({ random: fixedRandom(0) }).secondsUntilDue()).toBe(60);
-    expect(rotation({ random: fixedRandom(1) }).secondsUntilDue()).toBe(90);
+  it('opens on the town’s shorter first gap, not the shipped 60–90s window', () => {
+    // The deliberate v1 deviation (spec FR5): a session nobody touches must not
+    // spend a minute and a half in silence before its first errand.
+    expect(rotation({ random: fixedRandom(0) }).secondsUntilDue()).toBe(15);
+    expect(rotation({ random: fixedRandom(0.5) }).secondsUntilDue()).toBe(20);
+    expect(rotation({ random: fixedRandom(1) }).secondsUntilDue()).toBe(25);
   });
 
-  it('re-rolls inside the same window after every draw', () => {
+  it('re-rolls inside the shipped window after the short first gap', () => {
     const low = rotation({ random: fixedRandom(0) });
+    expect(low.secondsUntilDue()).toBe(15);
     untilDue(low);
     expect(low.secondsUntilDue()).toBe(60);
 
     const high = rotation({ random: fixedRandom(1) });
+    expect(high.secondsUntilDue()).toBe(25);
     untilDue(high);
     expect(high.secondsUntilDue()).toBe(90);
   });
 
-  it('holds the whole gap back while any mission is running', () => {
+  it('holds the first gap back while any mission is running', () => {
     const unit = rotation();
     for (let frame = 0; frame < 600; frame += 1) {
       expect(unit.update(1 / 60, true)).toBeUndefined();
     }
-    expect(unit.secondsUntilDue()).toBe(60);
+    expect(unit.secondsUntilDue()).toBe(15);
     expect(untilDue(unit, 0.001).mission).toBeUndefined();
     expect(untilDue(unit).mission).toBe('fire');
   });
@@ -66,7 +71,7 @@ describe('the shared calm gap', () => {
   it('never counts a negative frame as time passing', () => {
     const unit = rotation();
     unit.update(-100, false);
-    expect(unit.secondsUntilDue()).toBe(60);
+    expect(unit.secondsUntilDue()).toBe(15);
   });
 });
 
@@ -127,6 +132,10 @@ describe('the draw is uniform across the other three', () => {
 describe('the dev calm-gap override', () => {
   it('opens inside a caller-supplied window instead of the shipped 60–90s', () => {
     const unit = rotation({ minSeconds: 2, maxSeconds: 2 });
+    // This assertion is now doing double duty: it is the shipped-window test and
+    // it is the guard that the dev override reaches the *first* gap too. If the
+    // override only moved the re-roll, this would read 15 and a developer using
+    // `?calmGap=2` would sit through a real fifteen seconds wondering why.
     expect(unit.secondsUntilDue()).toBe(2);
     const { mission, elapsed } = untilDue(unit);
     expect(mission).toBe('fire');
