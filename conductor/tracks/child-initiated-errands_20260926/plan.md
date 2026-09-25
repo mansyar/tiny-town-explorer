@@ -20,7 +20,7 @@ first-gap change must therefore be a **parameter with a shipped default** that
 only the rotation overrides. That dead surface is pre-existing and stays; it is
 not this track's to remove.
 
-## Phase 1 — Shorten only the town's first gap
+## Phase 1 — Shorten only the town's first gap [checkpoint: b87b9e6]
 
 - [x] **Task: Add red tests for the shortened first gap** [e9e996a]
   - [x] Assert the town's first errand is due inside 15-25s, checked at the low endpoint, the high endpoint, and a midpoint of an injected `random`.
@@ -39,10 +39,61 @@ not this track's to remove.
   - [x] Do not touch `firePacer.ts`, `iceCreamPacer.ts`, or their countdowns.
   - [x] **Run:** the Phase 1 command above — **63 passed / 5 files**, including both pacer regression guards, which stayed green throughout. `pnpm check` clean across 165 files; `pnpm typecheck` clean. Coverage on the two changed modules: `calmGapPacer.ts` 100 stmts / 95.45 branch / 100 funcs / 100 lines (the single uncovered branch is the pre-existing `random ?? Math.random` fallback, not new logic) and `missionRotation.ts` 100 / 100 / 100 / 100. Biome's `organizeImports` initially wedged the new constants between the two imports; they were moved below the import block rather than left where the autofix put them. **Commit:** `feat(calm): shorten the town's first quiet gap`
 
-- [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
-  - [ ] Identify the changed production and test files and their corresponding tests.
-  - [ ] Run the exact targeted test and quality commands.
-  - [ ] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+- [x] **Task: Phase Verification & Checkpoint (Refer to workflow.md)** [b87b9e6]
+  - [x] Identify the changed production and test files and their corresponding tests.
+  - [x] Run the exact targeted test and quality commands.
+  - [x] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+
+### Phase 1 implementation record (2026-09-26)
+
+Commits: `e9e996a` red tests, `b87b9e6` implementation. The verification report
+and the task summary are merged into one git note on `b87b9e6`, because git
+allows a single note per object and this phase's last functional commit was
+also the commit that carried the task summary.
+
+**The design decision worth keeping:** the first gap is a *parameter with a
+shipped default* on the generic pacer, not a constant inside it. The pacer is
+shared by `firePacer`, `iceCreamPacer` and the rotation, and only the town has
+a first-errand rule — so the numbers live in `missionRotation.ts` as
+`FIRST_CALM_MIN_SECONDS`/`FIRST_CALM_MAX_SECONDS`, and every other caller is
+unchanged by construction rather than by a promise in a comment.
+
+**What was deliberately not done:** `firePacer.update` and `iceCreamPacer.update`
+are called by nothing — the rotation is the town's only live clock. That dead
+surface was found, recorded, and left alone; it is pre-existing and not this
+track's to remove. A test pins the default so the vestigial clocks cannot be
+retuned by accident later.
+
+**Deviations and judgement calls, recorded rather than smoothed over:**
+- Four existing `missionRotation` cases encoded the 60–90s opening and were
+  **modified** to the newly specified behaviour instead of being allowed to
+  break. A behaviour change legitimately turns a green test red, but only if
+  somebody says so out loud; the git note names all four.
+- One new `calmGapPacer` case ("defaults the first gap to the caller's own
+  range") **passed vacuously** in the red run — with no parameter, the first gap
+  trivially is the caller's range. It is load-bearing only once the parameter
+  exists, and it is the single most important test in the phase.
+- Biome's `organizeImports` autofix wedged the new constants between the two
+  import statements. Accepted, then undone: the constants were moved below the
+  import block. A linter is right about the rule and wrong about readability
+  here, and a file that reads badly is a defect the formatter cannot see.
+- The dev `?calmGap=` override was given precedence over the **first** gap as
+  well as the re-roll. Without it the override is a trap: a developer setting
+  `?calmGap=2` to test mission arrival would still sit through a real 15
+  seconds and conclude the flag was broken. Two pre-existing tests now guard it.
+
+**Manual verification, by source.** *Automated:* 910 tests / 70 files,
+`pnpm check` clean across 165 files, `pnpm typecheck` clean, and 100% coverage
+on `missionRotation.ts`. *The owner's eyes, reported passing:* the first errand
+arrives within 15–25s on an untouched `http://localhost:5173`; the town then
+goes quiet 60–90s; `?calmGap=2` brings the first errand in at roughly 2s; and
+on both URLs one errand at a time, the helper hand, and vehicle switching are
+unchanged. *Not captured:* whether 15–25s *feels* right to a three-year-old.
+The range is a defensible reading of FR5, not a measured one, and it should be
+revisited after the first playtest rather than guessed at now.
+
+Checkpoint: `b87b9e6`, the last functional commit of the phase. No empty commit
+was created.
 
 ## Phase 2 — Let the rotation be asked
 
