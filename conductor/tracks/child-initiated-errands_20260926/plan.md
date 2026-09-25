@@ -228,7 +228,7 @@ was created.
 
 **Manual verification, by source.** Automated and in the running project: the four gates above. The owner's checkpoint confirmation on a plan that opens by saying a browser cannot show this phase — the bell's button is Phase 4, the `main.ts` port closure is a deliberate no-op, and `audio.ding()` has one caller which has none. Not captured: whether the ding is pleasant, and whether it reads as a bell rather than a chirp. A test can prove two notes, rising, above the jingle, under half a second; it cannot prove the note choice is a good one. That is an owner's-ears check and it lands in Phase 5, when the bell can finally be pressed.
 
-## Phase 4 — Build and style the bell
+## Phase 4 — Build and style the bell [checkpoint: 31a6a2b]
 
 - [x] **Task: Extend `vehicleHud.test.ts` for the new control** [7c0eecb]
   - [x] Assert the control exists, carries no visible text, and is a `type="button"` with an `aria-label` for assistive tech, matching the other four.
@@ -254,10 +254,34 @@ was created.
   - [x] Manual verification: pulse, press, and hidden each read correctly, and the press still reads while the pulse is running. — **NOT DONE — carried to the checkpoint as a stated gap.** The composition of `transform` and `scale` is the claim most worth checking with eyes, and no automated run here can check it.
   - [x] **Run:** `pnpm check` clean across 165 files, `pnpm typecheck` clean, **935 passed / 70 files**. **Commit:** `style(hud): style the errand bell`
 
-- [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
-  - [ ] Identify the changed production and test files and their corresponding tests.
-  - [ ] Run the exact targeted test and quality commands.
-  - [ ] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+- [x] **Task: Phase Verification & Checkpoint (Refer to workflow.md)** [31a6a2b]
+  - [x] Identify the changed production and test files and their corresponding tests. — `vehicleHud.ts` → `vehicleHud.test.ts` (23 tests, +9, 100% on all four metrics); `main.ts` → none, excluded as the edge, its whole change being one port closure and one option; `index.html` → none, the repo has no CSS tests and this track added none.
+  - [x] Run the exact targeted test and quality commands. — **935 passed / 70 files**; Biome clean across 165 files; `tsc --noEmit` clean; `pnpm build` in 368ms with **precache 49 entries / 4251.98 KiB** — entry count unchanged, and a whole new control has cost +1.12 KiB of bundle and zero assets.
+  - [x] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation. — Checkpointed on the owner's "go" at `31a6a2b`, report merged into that commit's note, and **the two unperformed manual checks are recorded as gaps rather than ticked.**
+
+### Phase 4 implementation record (2026-09-26)
+
+**Commits.** `7c0eecb` red tests for the bell; `77143ce` the group, the glyph, the withdrawal rule, and `main.ts`; `31a6a2b` the CSS. Checkpoint: `31a6a2b`, the last functional commit. No empty commit was created.
+
+**The decision worth keeping: `available` and `asked` are two facts, and the button is their product.** `setErrandAvailable` is the town's truth and arrives every frame; `asked` is the button's own truth and lasts from one press to the next busy frame. Painting is `!available || asked`, which is the same shape as this file's own `pendingId ?? committedId` — one place that answers "what is true" from several truths, rather than several places each answering it.
+
+The obvious implementation is the click handler adding `is-hidden`, and it flickers. Phase 3 publishes availability unconditionally every frame, on purpose, so that publish arrives about sixteen milliseconds later and undoes the local withdrawal: the child would see the bell appear, vanish for one frame, appear again, and then go for good. Two writers of one class, and the loser's write is the visible one.
+
+**Why the town going busy has to spend a press.** A press can land in the one-frame race where the town has already taken an errand; the pacer's busy gate drops the ask and nothing is ever drawn from it. If nothing un-withdrew the bell then, that press would strand it down for the rest of the session — a control that vanished and never came back, on a game whose whole promise is that nothing can be lost. So `setErrandAvailable(false)` clears `asked`. This is not a guess: the ask provably cannot survive a busy frame, so *busy* and *dropped* are the same observation. The click handler also sets `asked` and repaints *before* calling `onErrand`, so a throwing callback cannot leave the bell on screen over a town that will never answer it.
+
+**The two pulses cannot collide, and the reason is structural rather than a timing estimate.** The bell reuses `police-pulse` outright — the file has no business holding two copies of one motion, and both say *I am here, press me*. The police beacon pulses only while a police errand is pending, and a pending police errand **is** the state in which the town is busy and the bell is hidden. Disjoint, not merely unlikely to overlap.
+
+**The composition trap, with the roles reversed.** The police beacon had to move its pulse off `transform` so a button's own lift would survive it. The bell has no lift to protect, so the pulse keeps `scale`, the press takes `transform`, and the two compose. The knowledge was already in the file from last track, which is the argument for reading the CSS before writing any.
+
+**One divergence from the ability button's `is-hidden`, and the only place the house rule about nothing snapping bends.** The bell's hidden state is the ability's two declarations plus an opacity transition. A button that vanishes the instant it is touched acknowledges nothing, and FR4 asks for a press squash as the answer; without the fade the squash is cut at roughly sixteen milliseconds, which is a flicker rather than a squash. The bell is the one control in the game that leaves on the frame it is used, and that is what earns the exception.
+
+**No tap guard in the button, deliberately.** Four mashed taps produce four reports and one errand. One-ask-one-errand is the pacer's rule, already tested in `missionRotation.test.ts`, and a count in the DOM would be a second writer of it — which this phase's own stop conditions forbid. A test pins the *absence* of the guard rather than leaving it to judgement.
+
+**Verification, by source, including what is missing.** Automated: 935 tests, Biome, typecheck, build, and `vehicleHud.ts` held at 100% on all four metrics. **Not done, and recorded as not done rather than ticked:** both of the plan's manual checks — that the control appears, hides and returns, and that pulse, press and hidden each read correctly. These are marked `[x] NOT DONE` in Tasks 2 and 3 above. This is the first phase of the track a browser could show anything on, so unlike Phases 2 and 3 they are not impossible steps, they are untaken ones, and the owner's checkpoint response was "go" on a plan that opens by saying so.
+
+**The most fragile claim in this phase is untested and cannot be.** That the press (`transform`) and the pulse (`scale`) compose rather than one overwriting the other. jsdom evaluates no CSS declaration, so this is a question about the browser and not about this code. Step 9 of the manual plan is the only thing that answers it. Equally unverified by anything but eyes: that the amber bell reads as a bell and not as a fifth vehicle or an alert (FR6), and that the row's new position does not crowd the ability button — 512px against 610px in 810px portrait is arithmetic, not evidence.
+
+**And still unheard from Phase 3: whether the ding is pleasant.** Phase 4 is the first phase in which anything can reach `audio.ding()`. It is the first phase in which a person *could* have heard it. Nobody has yet.
 
 ## Phase 5 — Integration, documentation, and device verification
 
