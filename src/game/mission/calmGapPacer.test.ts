@@ -79,7 +79,11 @@ describe('the first gap is the caller’s too', () => {
     // a caller that says nothing about a first gap gets its own range twice
     // over, so the town’s shorter first errand cannot leak into them.
     expect(
-      pacer({ maxSeconds: 10, minSeconds: 5, random: fixedRandom(0.5) }).secondsUntilDue(),
+      pacer({
+        maxSeconds: 10,
+        minSeconds: 5,
+        random: fixedRandom(0.5),
+      }).secondsUntilDue(),
     ).toBe(7.5);
   });
 
