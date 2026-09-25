@@ -95,28 +95,87 @@ revisited after the first playtest rather than guessed at now.
 Checkpoint: `b87b9e6`, the last functional commit of the phase. No empty commit
 was created.
 
-## Phase 2 — Let the rotation be asked
+## Phase 2 — Let the rotation be asked [checkpoint: 9e442d7]
 
-- [ ] **Task: Add red tests for the ask**
-  - [ ] Assert the ask makes the next `update` return a mission id, with the town idle.
-  - [ ] Assert the ask itself returns nothing and starts nothing — `update` stays the only place a mission id is ever produced.
-  - [ ] Assert two asks before one `update` yield exactly one mission id, and the clock is already back to 60-90s afterwards. This is the mash-safety property and the reason no idempotence guard is written.
-  - [ ] Assert an ask while the town is busy yields nothing, and does not consume the pending gap — the existing busy gate wins, not a new check.
-  - [ ] Assert the mission produced after an ask is never the one that just ran, across a sequence of asks.
-  - [ ] Assert `secondsUntilDue()` reports due immediately after the ask.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/mission/calmGapPacer.test.ts src/game/mission/missionRotation.test.ts` — record the pre-existing count and the red baseline. **Commit:** `test(rotation): red tests for asking the town`
+- [x] **Task: Add red tests for the ask** [803e4f3]
+  - [x] Assert the ask makes the next `update` return a mission id, with the town idle.
+  - [x] Assert the ask itself returns nothing and starts nothing — `update` stays the only place a mission id is ever produced.
+  - [x] Assert two asks before one `update` yield exactly one mission id, and the clock is already back to 60-90s afterwards. This is the mash-safety property and the reason no idempotence guard is written.
+  - [x] Assert an ask while the town is busy yields nothing, and is dropped with the busy window rather than held. **Deviation:** the plan's wording, "does not consume the pending gap", read literally means the ask survives a busy window. That was narrowed on purpose — see the Phase 2 record below.
+  - [x] Assert the mission produced after an ask is never the one that just ran, across a sequence of asks.
+  - [x] Assert `secondsUntilDue()` reports due immediately after the ask.
+  - [x] **Run:** `$env:CI='true'; pnpm test -- src/game/mission/calmGapPacer.test.ts src/game/mission/missionRotation.test.ts` — **5 failed / 31 passed, 2 files.** All five failures are `TypeError: unit.callNow is not a function`, a clean red for a method that does not exist yet. **No case passed vacuously this phase**, which is the improvement over Phase 1's fourth case.
+  - [x] **Commit:** `test(rotation): red tests for asking the town`
 
-- [ ] **Task: Implement the ask as a due marker**
-  - [ ] Add one method to the pacer that marks the pending gap due, and nothing else: no mission id, no side effect on `lastHouseId`, no re-roll.
-  - [ ] Expose it on `MissionRotation` under a town-facing name.
-  - [ ] Leave `update` byte-for-byte unchanged apart from consuming the marker, so the re-roll still happens inside the same call and a second marker cannot produce a second draw.
-  - [ ] Do not add a busy check, an idempotence flag, a queue, or a counter. If any of those turn out to be needed to make the tests pass, stop and report instead.
-  - [ ] **Run:** the Phase 2 command above — all green. `pnpm check`, `pnpm typecheck`, and the full suite clean. **Commit:** `feat(rotation): let the town be asked for its next errand`
+- [x] **Task: Implement the ask as a due marker** [9e442d7]
+  - [x] Add one method to the pacer that marks the pending gap due, and nothing else: no mission id, no side effect on `lastHouseId`, no re-roll.
+  - [x] Expose it on `MissionRotation` under a town-facing name — `callNow()`.
+  - [x] Leave `update` byte-for-byte unchanged apart from consuming the marker, so the re-roll still happens inside the same call and a second marker cannot produce a second draw.
+  - [x] Do not add a busy check, an idempotence flag, a queue, or a counter. If any of those turn out to be needed to make the tests pass, stop and report instead. **None was needed** — the existing single-draw-per-tick shape already gives the property.
+  - [x] **Run:** the Phase 2 command above — **36 passed / 2 files.** Full suite **915 passed / 70 files** (up from 910, matching the five new cases). `pnpm check` clean across 165 files, `pnpm typecheck` clean. Coverage: `calmGapPacer.ts` 100 / **96.15** / 100 / 100 (up from 95.45 — the new ask path is fully covered), `missionRotation.ts` 100 / 100 / 100 / 100. The one uncovered branch left in the pacer is the pre-existing `random ?? Math.random` fallback.
+  - [x] **Commit:** `feat(rotation): let the town be asked for its next errand`
 
-- [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
-  - [ ] Identify the changed production and test files and their corresponding tests.
-  - [ ] Run the exact targeted test and quality commands.
-  - [ ] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+- [x] **Task: Phase Verification & Checkpoint (Refer to workflow.md)** [9e442d7]
+  - [x] Identify the changed production and test files and their corresponding tests.
+  - [x] Run the exact targeted test and quality commands.
+  - [x] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+
+### Phase 2 implementation record (2026-09-26)
+
+Commits: `803e4f3` red tests, `9e442d7` implementation. As in Phase 1, the
+verification report and the task summary are one git note on `9e442d7`, because
+git allows a single note per object and that commit carried the summary.
+
+**The design decision worth keeping:** the ask is a boolean beside the
+countdown, not a number inside it. The first cut folded the ask into
+`remaining` — set it to zero — which cannot be undone: the busy branch has no
+memory of what the gap would have been, so dropping the ask there would either
+zero the countdown or leave the marker latent. Keeping `asked` separate means
+`secondsUntilDue()` can still tell the truth (`asked ? 0 : remaining`) *and* the
+busy branch can drop the ask while leaving `remaining` exactly where the pause
+found it. One variable, two honest readings.
+
+**What the phase's stop condition was guarding against, and the answer.** The
+plan said that if a busy check, idempotence flag, queue or counter turned out to
+be needed to make the tests pass, the design was wrong and that was the finding.
+None was needed. The pacer already draws at most one house per `update` call
+and already re-rolls inside that same call, so a second ask in the same frame
+finds no marker and no countdown to satisfy. The property the plan wanted was
+already structural. That is worth knowing before writing a guard for it.
+
+**The accepted deviation.** The plan's busy-window test bullet read "does not
+consume the pending gap", which read literally means an ask survives a busy
+window and fires the instant the mission ends. That was implemented as the
+opposite — the busy branch drops the ask — on the grounds that an ask is a
+request for *now*, and a marker carried across a two-minute mission would fire
+a back-to-back errand with no calm gap at all, from a tap the child cannot
+remember making. The owner reviewed and accepted this on 2026-09-26 before the
+checkpoint. It is a narrowing, not new machinery, and
+`"drops an ask that lands while a mission is still running"` is the single test
+to change if that judgement is ever reversed.
+
+**Also worth keeping:** the first implementation skipped the frame's delta
+subtraction but still ran the `remaining > 0` time check, so an ask left 15
+seconds of countdown to satisfy and three tests failed on `expected undefined to
+be 'fire'`. An ask has to bypass the time check, not just the subtraction. A
+red run that fails on *values* rather than on a missing method is usually a
+half-built feature, not a wrong test — which is the opposite of Phase 1, where
+a case passed vacuously.
+
+**Manual verification, by source.** *Automated:* 915 tests / 70 files, `pnpm
+check` clean across 165 files, `pnpm typecheck` clean, `calmGapPacer.ts` branch
+coverage up from 95.45 to 96.15, `missionRotation.ts` at 100 across all four
+metrics. *The owner's eyes, reported passing:* the first errand still arrives in
+15–25s on an untouched `pnpm dev`, so Phase 2's edits to the same function did
+not disturb Phase 1's timing, and one-errand-at-a-time, the helper hand, and
+vehicle switching are unchanged. *Not captured, and not capturable here:* the
+ask itself. It has no caller until Phase 3 and no button until Phase 4, so at
+this checkpoint a browser can show nothing new. The five new tests are the
+whole verification surface, and saying otherwise would be dressing up a seam as
+a feature.
+
+Checkpoint: `9e442d7`, the last functional commit of the phase. No empty commit
+was created.
 
 ## Phase 3 — Answer the ask in the controller, and sound it
 
