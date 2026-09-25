@@ -177,7 +177,7 @@ a feature.
 Checkpoint: `9e442d7`, the last functional commit of the phase. No empty commit
 was created.
 
-## Phase 3 — Answer the ask in the controller, and sound it
+## Phase 3 — Answer the ask in the controller, and sound it [checkpoint: 9fa90f1]
 
 - [x] **Task: Add red tests for the controller's half** [68a4ffc]
   - [x] Assert the HUD is told the errand is available when the town is idle, and unavailable the moment a mission is running.
@@ -207,10 +207,26 @@ was created.
   - [x] **Run:** red 4 failed / 15 passed (`dingSchedule is not a function`), from `62df958`. Green **101 passed / 2 files** targeted, **926 passed / 70 files** full, Biome clean across 165 files, typecheck clean. `audioEngine.ts` coverage is the file's pre-existing low (the test file is purely functional and never instantiates an engine, so every voice method sits in the uncovered range); the new schedules are covered.
   - [x] **Commit:** `feat(audio): synthesize the bell's ding`
 
-- [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
-  - [ ] Identify the changed production and test files and their corresponding tests.
-  - [ ] Run the exact targeted test and quality commands.
-  - [ ] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation.
+- [x] **Task: Phase Verification & Checkpoint (Refer to workflow.md)** [9fa90f1]
+  - [x] Identify the changed production and test files and their corresponding tests. — `game.ts` → `game.test.ts` (82 tests, +7), `audioEngine.ts` → `audioEngine.test.ts` (19 tests, +4), `main.ts` → none, excluded by design as the edge, and this phase's whole change to it is one no-op closure.
+  - [x] Run the exact targeted test and quality commands. — **926 passed / 70 files**; Biome clean across 165 files; `tsc --noEmit` clean; `pnpm build` built in 313ms with **precache 49 entries / 4250.86 KiB** — the entry count unchanged, and the +0.56 KiB is added JavaScript, not an audio file, which is what "synthesized" bought.
+  - [x] Present the results, commit SHA, and a detailed verification report; wait for explicit checkpoint confirmation. — Checkpointed on the owner's "go" at `9fa90f1`, with the report merged into that commit's note.
+
+### Phase 3 implementation record (2026-09-26)
+
+**Commits.** `68a4ffc` red tests for the controller's half; `74e4fd7` the wiring; `62df958` red tests for the ding; `9fa90f1` the ding. Plus `08d43b3`, a formatting-only commit for a Phase 1 leftover found while gating this phase. Checkpoint: `9fa90f1`, the last functional commit. No empty commit was created.
+
+**The decision worth keeping: the availability flag is published unconditionally, every frame.** Copying the shape of `abilityBusy` would have been the natural move — it is right next to it in `advance`, it is also a HUD flag, and it is also published behind a `!==` guard. It would have been wrong. `abilityBusy` is an *event*, so the guard avoids redundant writes; availability is *derived* from the registry on every frame, so a guard would be a second copy of a value with exactly one owner, and it can go stale in a way nothing corrects. The stale case is not hypothetical: `main.ts` builds the vehicle HUD after `game.ready`, and the render loop has been running since `createGame` returned, so on a slow boot an errand can be running before the buttons exist. A guard seeded to the wrong side would then hold `available = false`, compute `false` forever, never speak, and the freshly built HUD would show an available bell for the whole errand. The cost of the unconditional version is one no-op port call per frame before the HUD exists and one `classList` write after.
+
+**The second decision, which is a constraint and not a choice: the two reads of `missions.isBusy()` sit on opposite sides of the dispatch.** Same predicate, same function, so the button and the spawn gate cannot disagree about whether the town is free. But reading it *before* the dispatch would leave the bell up for one more frame when an errand starts, and "withdraws the errand in the same frame the errand starts" is a test that has to decide between them. It reads after.
+
+**The ding is called from the ask, not from where the errand starts.** The plan did not say, and the two candidates were both defensible in isolation. A ding at the start of every errand would sound for the three in four that the town offered by itself, so a child would be right about a quarter of the time — and a sound that is right a quarter of the time is worse than no sound, because it teaches that their action does not cause what follows. So the ding belongs to the ask and only the ask, and a test now pins that the town-offered errand rings nothing. The pitch follows from the same collision: the jingle already rises and already means *something good is being offered*, so the bell sits above it — D6 then D7 against the jingle's top C6 — and that separation is asserted, not assumed.
+
+**Two mistakes this phase made, both caught before commit.** A test asserted the *fire* mission was no longer idle on the frame the errand started; the rotation draws at random from four errands and three are not the fire mission, so the test was about the bell and had reached for a specific errand to prove something generic. It now asserts the bell withdrew, which is the real statement and names no errand. Separately, `expect(game.world.park.state).not.toBe('complete')` read a property that does not exist and **passed vacuously** — a `.not.toBe` on a missing property can only ever succeed, so unlike its loudly-failing sibling it never reached a red run at all. `pnpm typecheck` caught it. On this phase typecheck was the only thing standing between a green run and a test that asserted nothing.
+
+**A process finding that reaches back to Phase 1.** `calmGapPacer.test.ts` had been modified in the working tree since the Phase 1 green phase — Biome's `check:fix` reformatted it, and `b87b9e6` staged only the two production files. So `b87b9e6` on its own does not pass `pnpm check`, and the Phase 1 checkpoint's clean Biome result described the working tree rather than the commit. Every gate in this workflow runs against the working tree: right for a formatter, wrong for attesting that a commit is green. Fixed here as `08d43b3`, formatting only. The general fix belongs in `workflow.md` and was not made, because that is not this track's document.
+
+**Manual verification, by source.** Automated and in the running project: the four gates above. The owner's checkpoint confirmation on a plan that opens by saying a browser cannot show this phase — the bell's button is Phase 4, the `main.ts` port closure is a deliberate no-op, and `audio.ding()` has one caller which has none. Not captured: whether the ding is pleasant, and whether it reads as a bell rather than a chirp. A test can prove two notes, rising, above the jingle, under half a second; it cannot prove the note choice is a good one. That is an owner's-ears check and it lands in Phase 5, when the bell can finally be pressed.
 
 ## Phase 4 — Build and style the bell
 
