@@ -53,11 +53,21 @@
         pointer-events: none;
         position: fixed;
       }
+      /* The errand bell sits to the left of the vehicle row, in a group of its
+         own so the four vehicles keep reading as one row of "the things I can
+         drive" (see vehicleHud.ts). The row is pushed right to make room, by
+         exactly one button and one gap. */
+      .hud-errand {
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        left: calc(20px + env(safe-area-inset-left));
+        position: absolute;
+        pointer-events: auto;
+      }
       .hud-vehicles {
         bottom: calc(20px + env(safe-area-inset-bottom));
         display: flex;
         gap: 18px;
-        left: calc(20px + env(safe-area-inset-left));
+        left: calc(122px + env(safe-area-inset-left));
         position: absolute;
         pointer-events: auto;
       }
@@ -146,6 +156,40 @@
           filter: brightness(1.22);
           scale: 1.09;
         }
+      }
+      /* The errand bell: the town's one invitation. A warm amber, set apart
+         from the four saturated vehicle colours, so it never reads as a fifth
+         vehicle.
+         The pulse is the police button's own keyframes rather than a second
+         animation: it says the same thing ("I am here, press me") and there is
+         no reason for the file to hold two copies of the same motion. The two
+         can never run at once — the police beacon only pulses while a police
+         errand is pending, and that is exactly when the town is busy and this
+         button is hidden.
+         The press is a `transform`, because the pulse animates `scale`, and the
+         two compose. This is the same trap the police beacon hit, where the
+         pulse had to move off `transform` so a button's own lift would survive
+         it; here the roles are reversed and the press takes `transform` for
+         exactly the same reason. */
+      .hud-button--errand {
+        background: #f5b83d;
+        animation: police-pulse 1.1s ease-in-out infinite;
+        transition:
+          transform 120ms ease-out,
+          box-shadow 120ms ease-out,
+          opacity 120ms ease-out;
+      }
+      .hud-button--errand:active {
+        transform: scale(0.92);
+      }
+      /* Asked, or busy. The same two declarations as the ability button's
+         `is-hidden`, plus the opacity transition above, which the ability does
+         not need: the bell leaves on the frame a child presses it, and a button
+         that vanishes the instant it is touched gives no acknowledgement of the
+         touch at all. */
+      .hud-button--errand.is-hidden {
+        opacity: 0;
+        pointer-events: none;
       }
       .hud-button--ability {
         bottom: calc(20px + env(safe-area-inset-bottom));
