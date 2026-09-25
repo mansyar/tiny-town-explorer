@@ -40,6 +40,17 @@ export interface CalmGapPacerOptions {
   readonly maxSeconds: number;
   /** Preferred distance from the last house, in world units. */
   readonly minDistance: number;
+  /**
+   * Shortest gap before the *first* mission, when it differs from the rest.
+   *
+   * The town opens on a shorter gap so a session nobody touches is not a
+   * minute and a half of silence (spec FR5). Defaults to `minSeconds`, so a
+   * caller that says nothing here — `firePacer` and `iceCreamPacer` — keeps
+   * its own range for the first mission too and is unchanged by this option.
+   */
+  readonly firstMinSeconds?: number;
+  /** Longest gap before the first mission. Defaults to `maxSeconds`. */
+  readonly firstMaxSeconds?: number;
   /** Injectable for deterministic tests; defaults to `Math.random`. */
   readonly random?: () => number;
 }
@@ -75,7 +86,11 @@ export function createCalmGapPacer(options: CalmGapPacerOptions): CalmGapPacer {
 
   const rollCalmGap = (): number => minSeconds + random() * (maxSeconds - minSeconds);
 
-  let remaining = rollCalmGap();
+  // The first gap may be its own range; every re-roll after it is the caller's
+  // shipped range, so one short opening errand cannot make the town anxious.
+  const firstMinSeconds = options.firstMinSeconds ?? minSeconds;
+  const firstMaxSeconds = options.firstMaxSeconds ?? maxSeconds;
+  let remaining = firstMinSeconds + random() * (firstMaxSeconds - firstMinSeconds);
   let lastHouseId: string | undefined;
 
   /**
