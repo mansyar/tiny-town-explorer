@@ -21,6 +21,7 @@ describe('the pending answer to a switch tap', () => {
     return createVehicleHud({
       onSelect: vi.fn(),
       onAbility: vi.fn(),
+      onErrand: vi.fn(),
       onMute: vi.fn(),
     });
   }
@@ -146,7 +147,7 @@ describe('the errand bell', () => {
 
   /** The bell itself, which is the only control in its own group. */
   function bell(view: ReturnType<typeof createVehicleHud>): HTMLButtonElement {
-    const button = view.element.querySelector('.hud-button--errand');
+    const button = view.element.querySelector<HTMLButtonElement>('.hud-button--errand');
     if (button === null) {
       throw new Error('the errand bell is not in the DOM');
     }
@@ -178,10 +179,8 @@ describe('the errand bell', () => {
     expect(group?.querySelectorAll('.hud-button')).toHaveLength(1);
     // Ahead of the row, which is what puts it on the left without touching the
     // row's own markup.
-    expect(
-      view.element.children.indexOf(group as Node) <
-        view.element.children.indexOf(row as Node),
-    ).toBe(true);
+    const order = [...view.element.children];
+    expect(order.indexOf(group as Element)).toBeLessThan(order.indexOf(row as Element));
   });
 
   it('shows while the town is idle and withdraws when the town is busy', () => {
@@ -283,9 +282,9 @@ describe('the errand bell', () => {
     expect(view.element.querySelector('.hud-button--ability')?.className).not.toContain(
       'is-hidden',
     );
-    expect(view.element.querySelector('.hud-button--fire')?.classList.contains('is-active')).toBe(
-      false,
-    );
+    expect(
+      view.element.querySelector('.hud-button--fire')?.classList.contains('is-active'),
+    ).toBe(false);
   });
 });
 
@@ -300,6 +299,7 @@ describe('the vehicle switcher controls', () => {
     return createVehicleHud({
       onSelect: vi.fn(),
       onAbility: vi.fn(),
+      onErrand: vi.fn(),
       onMute: vi.fn(),
     });
   }
@@ -315,7 +315,12 @@ describe('the vehicle switcher controls', () => {
 
   it('reports the vehicle a tap chose', () => {
     const onSelect = vi.fn();
-    const view = createVehicleHud({ onSelect, onAbility: vi.fn(), onMute: vi.fn() });
+    const view = createVehicleHud({
+      onSelect,
+      onAbility: vi.fn(),
+      onMute: vi.fn(),
+      onErrand: vi.fn(),
+    });
 
     click(view, '.hud-button--iceCream');
     click(view, '.hud-button--police');
@@ -327,7 +332,12 @@ describe('the vehicle switcher controls', () => {
   it('reports the ability press and the mute press', () => {
     const onAbility = vi.fn();
     const onMute = vi.fn();
-    const view = createVehicleHud({ onSelect: vi.fn(), onAbility, onMute });
+    const view = createVehicleHud({
+      onSelect: vi.fn(),
+      onAbility,
+      onMute,
+      onErrand: vi.fn(),
+    });
 
     click(view, '.hud-button--ability');
     expect(onAbility).toHaveBeenCalledOnce();

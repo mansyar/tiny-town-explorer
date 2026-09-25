@@ -129,11 +129,7 @@ async function main(): Promise<void> {
     setAbilityVisible: (visible) => hud?.setAbilityVisible(visible),
     setPolicePulse: (pulsing) => hud?.setPolicePulse(pulsing),
     setPending: (id) => hud?.setPending(id),
-    // A no-op, and the only one in this object. `VehicleHud` grows the matching
-    // method with the bell itself, and the edge cannot forward to a method that
-    // does not exist yet. Phase 4 turns this into `hud?.setErrandAvailable`,
-    // which is the moment the bell starts answering.
-    setErrandAvailable: () => {},
+    setErrandAvailable: (available) => hud?.setErrandAvailable(available),
   };
 
   // Dev-only, and dropped from production builds: `?calmGap=2` shortens the
@@ -274,6 +270,7 @@ async function main(): Promise<void> {
       },
       onAbility: () => game.pressAbility(),
       onMute: (muted) => audio.setMuted(muted),
+      onErrand: () => game.callErrandNow(),
     });
     hud = hudControls;
     document.body.append(hudControls.element);
