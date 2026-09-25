@@ -22,22 +22,22 @@ not this track's to remove.
 
 ## Phase 1 — Shorten only the town's first gap
 
-- [ ] **Task: Add red tests for the shortened first gap**
-  - [ ] Assert the town's first errand is due inside 15-25s, checked at the low endpoint, the high endpoint, and a midpoint of an injected `random`.
-  - [ ] Assert the gap after that first errand is back inside 60-90s, so the first errand does not leave the town permanently fast.
-  - [ ] Assert `secondsUntilDue()` reports the shortened first gap, so a reader can observe it rather than infer it.
-  - [ ] **Regression guard:** assert the fire and ice-cream pacers' own first gap stays inside 60-90s, pinning that the new parameter defaults to the shipped range and that the two vestigial clocks are untouched.
-  - [ ] Assert the `busy` gate still pauses the first countdown: with a mission running, no time passes off the first gap and no errand is produced.
-  - [ ] Assert the dev `?calmGap=` override still governs the first gap, so `devCalmGap.test.ts` keeps testing mission arrival rather than waiting out a real 15s.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/mission/calmGapPacer.test.ts src/game/mission/missionRotation.test.ts src/game/mission/firePacer.test.ts src/game/mission/iceCreamPacer.test.ts src/game/mission/devCalmGap.test.ts` — record the pre-existing case count and which new cases fail. The first-gap assertions must be genuinely red; a vacuous pass here is the failure mode this phase exists to avoid. **Commit:** `test(calm): red tests for the shortened first gap`
+- [x] **Task: Add red tests for the shortened first gap** [e9e996a]
+  - [x] Assert the town's first errand is due inside 15-25s, checked at the low endpoint, the high endpoint, and a midpoint of an injected `random`.
+  - [x] Assert the gap after that first errand is back inside 60-90s, so the first errand does not leave the town permanently fast.
+  - [x] Assert `secondsUntilDue()` reports the shortened first gap, so a reader can observe it rather than infer it.
+  - [x] **Regression guard:** assert the fire and ice-cream pacers' own first gap stays inside 60-90s, pinning that the new parameter defaults to the shipped range and that the two vestigial clocks are untouched.
+  - [x] Assert the `busy` gate still pauses the first countdown: with a mission running, no time passes off the first gap and no errand is produced.
+  - [x] Assert the dev `?calmGap=` override still governs the first gap, so `devCalmGap.test.ts` keeps testing mission arrival rather than waiting out a real 15s.
+  - [x] **Run:** `$env:CI='true'; pnpm test -- src/game/mission/calmGapPacer.test.ts src/game/mission/missionRotation.test.ts src/game/mission/firePacer.test.ts src/game/mission/iceCreamPacer.test.ts src/game/mission/devCalmGap.test.ts` — **7 failed / 56 passed, 5 files.** The 7: three new `calmGapPacer` cases (opens on the first range, re-rolls the caller's range, holds the first gap back while busy) and four `missionRotation` cases. Four existing rotation cases were modified to the newly specified behaviour rather than left to break silently — the 60-90s opening, the busy gate, the negative-frame guard, and the re-roll test, which was rewritten to pin the shipped window *after* a short first gap. The fourth new `calmGapPacer` case ("defaults the first gap to the caller's own range") passed vacuously and became load-bearing once the parameter existed; that is the pin this phase exists for. **Commit:** `test(calm): red tests for the shortened first gap`
 
-- [ ] **Task: Implement the first-gap parameter**
-  - [ ] Add optional first-gap bounds to `createCalmGapPacer`, defaulting to the instance's own `minSeconds`/`maxSeconds` so every existing caller is unchanged by construction.
-  - [ ] Roll the first gap from the first-gap bounds at construction; roll every re-roll from the shipped bounds.
-  - [ ] Export the town's 15s and 25s bounds from `missionRotation.ts`, not from `calmGapPacer.ts` — the pacer stays generic, and the first-errand rule belongs to the town.
-  - [ ] Pass them from `createMissionRotation`, with the dev override taking precedence over both ranges so `?calmGap=` governs the first gap too.
-  - [ ] Do not touch `firePacer.ts`, `iceCreamPacer.ts`, or their countdowns.
-  - [ ] **Run:** the Phase 1 command above — all cases green, including the two pacer regression guards. `pnpm check` and `pnpm typecheck` clean. **Commit:** `feat(calm): shorten the town's first quiet gap`
+- [x] **Task: Implement the first-gap parameter** [b87b9e6]
+  - [x] Add optional first-gap bounds to `createCalmGapPacer`, defaulting to the instance's own `minSeconds`/`maxSeconds` so every existing caller is unchanged by construction.
+  - [x] Roll the first gap from the first-gap bounds at construction; roll every re-roll from the shipped bounds.
+  - [x] Export the town's 15s and 25s bounds from `missionRotation.ts`, not from `calmGapPacer.ts` — the pacer stays generic, and the first-errand rule belongs to the town.
+  - [x] Pass them from `createMissionRotation`, with the dev override taking precedence over both ranges so `?calmGap=` governs the first gap too.
+  - [x] Do not touch `firePacer.ts`, `iceCreamPacer.ts`, or their countdowns.
+  - [x] **Run:** the Phase 1 command above — **63 passed / 5 files**, including both pacer regression guards, which stayed green throughout. `pnpm check` clean across 165 files; `pnpm typecheck` clean. Coverage on the two changed modules: `calmGapPacer.ts` 100 stmts / 95.45 branch / 100 funcs / 100 lines (the single uncovered branch is the pre-existing `random ?? Math.random` fallback, not new logic) and `missionRotation.ts` 100 / 100 / 100 / 100. Biome's `organizeImports` initially wedged the new constants between the two imports; they were moved below the import block rather than left where the autofix put them. **Commit:** `feat(calm): shorten the town's first quiet gap`
 
 - [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
   - [ ] Identify the changed production and test files and their corresponding tests.
