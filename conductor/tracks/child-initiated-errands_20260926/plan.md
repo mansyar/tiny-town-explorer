@@ -230,26 +230,29 @@ was created.
 
 ## Phase 4 — Build and style the bell
 
-- [ ] **Task: Extend `vehicleHud.test.ts` for the new control**
-  - [ ] Assert the control exists, carries no visible text, and is a `type="button"` with an `aria-label` for assistive tech, matching the other four.
-  - [ ] Assert it is available on creation and hidden when the availability flag is false, and that the two states are distinct classes rather than inline styles.
-  - [ ] Assert a tap invokes the callback and withdraws the control in the same turn, with no `await` between.
-  - [ ] Assert the four vehicle buttons, the ability button and the mute button are unaffected by the new group's presence and ordering.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/hud/vehicleHud.test.ts` — keep this file at 100% on all four metrics, which is what it measures today. **Commit:** `test(hud): cover the bell in the vehicle HUD`
+- [x] **Task: Extend `vehicleHud.test.ts` for the new control** [7c0eecb]
+  - [x] Assert the control exists, carries no visible text, and is a `type="button"` with an `aria-label` for assistive tech, matching the other four.
+  - [x] Assert it is available on creation and hidden when the availability flag is false, and that the two states are distinct classes rather than inline styles.
+  - [x] Assert a tap invokes the callback and withdraws the control in the same turn, with no `await` between.
+  - [x] Assert the four vehicle buttons, the ability button and the mute button are unaffected by the new group's presence and ordering.
+  - [x] Two more that the design turned out to need: **that four mashed taps produce four reports and no guard in the button**, and **that a press which never became an errand cannot strand the bell down.** The second is the one that decided the implementation.
+  - [x] **Run:** red **9 failed / 14 passed, 1 file** — eight throw "the errand bell is not in the DOM", and the ninth is the honest one, `expected …(6) to have a length of 7 but got 6`, so today's control count is pinned. **Commit:** `test(hud): cover the errand bell in the vehicle HUD`
 
-- [ ] **Task: Build the bell in its own group**
-  - [ ] Create a wrapper group before the vehicle row so the four vehicle buttons keep reading as one group, and place the control in that group.
-  - [ ] Give it a bell glyph on a 24x24 `viewBox` that reads at 48px and cannot be mistaken for a vehicle, an ability, or an error.
-  - [ ] Reuse the existing `.hud-button` shape and the `is-hidden` pattern from `.hud-button--ability.is-hidden`.
-  - [ ] Manual verification: the control is present after boot, absent while an errand runs, and back after the celebration.
-  - [ ] **Run:** `$env:CI='true'; pnpm test -- src/game/hud/vehicleHud.test.ts` and `pnpm typecheck`. **Commit:** `feat(hud): build the errand bell`
+- [x] **Task: Build the bell in its own group** [77143ce]
+  - [x] Create a wrapper group before the vehicle row so the four vehicle buttons keep reading as one group, and place the control in that group.
+  - [x] Give it a bell glyph on a 24x24 `viewBox` that reads at 48px and cannot be mistaken for a vehicle, an ability, or an error. — A hand-bell. Not a waving hand, which is the helper hand's meaning and the parent's toggle; not a star, which is the completion sparkle; not a bang, which is an error, and this game has none. The clapper is a gap under the bell rather than a separate part, so it still reads as a bell at 48px rather than as a lump.
+  - [x] Reuse the existing `.hud-button` shape and the `is-hidden` pattern from `.hud-button--ability.is-hidden`.
+  - [x] **No tap guard, deliberately.** One-ask-one-errand is the pacer's rule and is already tested in `missionRotation.test.ts`; a count in the DOM would be a second writer of it, which this phase's stop conditions forbid. A test pins the absence rather than leaving it to judgement.
+  - [x] Manual verification: **NOT DONE — carried to the checkpoint as a stated gap.** The control is present, hides and returns under `setErrandAvailable` in jsdom, but nothing has looked at it on a screen. See the checkpoint report.
+  - [x] **Run:** **23 passed / 1 file** (was 14). Full suite 926 → **935 passed / 70 files**. Biome clean across 165 files, typecheck clean, **`vehicleHud.ts` 100 / 100 / 100 / 100 — held.** **Commit:** `feat(hud): build the errand bell`
 
-- [ ] **Task: Style the bell in `index.html`**
-  - [ ] Position the new group left of the vehicle row by class, per the styling convention, and give the bell its own colour token alongside the four vehicle colours.
-  - [ ] Reuse the police button's `@keyframes police-pulse` for the availability pulse rather than adding a second animation. Confirm the two can never run together: the police pulse runs only while a police errand is pending, which is when this control is hidden.
-  - [ ] Keep the press answer a transform on the control itself, so an availability pulse on the same element cannot overwrite it. This is the same composition trap the police beacon hit, where `scale` had to be animated separately from `transform`.
-  - [ ] Manual verification: pulse, press, and hidden each read correctly, and the press still reads while the pulse is running.
-  - [ ] **Run:** `pnpm check` and `pnpm typecheck`. **Commit:** `style(hud): style the errand bell`
+- [x] **Task: Style the bell in `index.html`** [31a6a2b]
+  - [x] Position the new group left of the vehicle row by class, per the styling convention, and give the bell its own colour token alongside the four vehicle colours. — `#f5b83d`, a warm amber, plainly not one of the four saturated vehicle colours and reading as an invitation rather than a fifth truck. The row's `left` moved from `20px` to `122px`: one button plus the existing gap.
+  - [x] Reuse the police button's `@keyframes police-pulse` for the availability pulse rather than adding a second animation. Confirm the two can never run together: the police pulse runs only while a police errand is pending, which is when this control is hidden. — **The answer is structural, not a timing estimate: a pending police errand *is* the state in which the town is busy and this button is hidden. The two are disjoint, not merely unlikely to overlap.**
+  - [x] Keep the press answer a transform on the control itself, so an availability pulse on the same element cannot overwrite it. This is the same composition trap the police beacon hit, where `scale` had to be animated separately from `transform`. — The roles are reversed and the outcome is the same: the pulse keeps `scale` (nothing to protect), the press takes `transform`, and the two compose.
+  - [x] **One divergence from the ability button's `is-hidden`, with a reason.** The bell's hidden state is the same two declarations plus an opacity transition, which the ability does not need. A button that vanishes on the instant it is touched acknowledges nothing, and FR4 asks for a press squash as the answer; without the fade the squash is cut at ~16ms, which is a flicker rather than a squash. This is the one place the house rule about nothing snapping has to bend, and it bends because the bell is the only control that leaves on the frame it is used.
+  - [x] Manual verification: pulse, press, and hidden each read correctly, and the press still reads while the pulse is running. — **NOT DONE — carried to the checkpoint as a stated gap.** The composition of `transform` and `scale` is the claim most worth checking with eyes, and no automated run here can check it.
+  - [x] **Run:** `pnpm check` clean across 165 files, `pnpm typecheck` clean, **935 passed / 70 files**. **Commit:** `style(hud): style the errand bell`
 
 - [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
   - [ ] Identify the changed production and test files and their corresponding tests.
