@@ -5,6 +5,7 @@ import { createAbilityFx } from './feedback/abilityFx';
 import { createFxAudioWiring } from './feedback/fxAudioWiring';
 import { createPondWatcher } from './feedback/pondSplash';
 import { createTargetRing } from './feedback/targetRing';
+import { createInputRouting } from './input/inputRouting';
 import type { createFireFx } from './mission/fireFx';
 import type { createFireMission } from './mission/fireMission';
 import type { createFirePacer } from './mission/firePacer';
@@ -13,7 +14,7 @@ import { createHelperTrace } from './mission/helperTrace';
 import type { createIceCreamMission } from './mission/iceCreamMission';
 import type { createIceCreamPacer } from './mission/iceCreamPacer';
 import type { createCelebration } from './mission/missionCelebration';
-import type { createMissionRegistry, MissionTapContext } from './mission/missionRegistry';
+import type { createMissionRegistry } from './mission/missionRegistry';
 import type { createMissionRotation } from './mission/missionRotation';
 import { createMissionWiring, type MissionWiring } from './mission/missionWiring';
 import type { createOrderBeats } from './mission/orderFlow';
@@ -28,7 +29,6 @@ import type { createPuppyMission } from './mission/puppyMission';
 import type { createPuppySpots, PuppySpot } from './mission/puppySpots';
 import type { createServeGate } from './mission/serveGate';
 import { createSunFx, type SunFacing } from './mission/sunFx';
-import { findPath } from './path/pathfinder';
 import { mountParkedShadows } from './town/parkedShadows';
 import { createPondDucks } from './town/pondDucks';
 import type { TownGrid } from './town/townGrid';
@@ -390,18 +390,13 @@ export function createGame(deps: GameDeps): Game {
     signalDriven = resolve;
     failDriven = reject;
   });
-  // The demo tap the hand owes, once its trace has finished drawing. The
-  // mission-round state the wiring's rules close over (the fire's burst total,
-  // whether the ability and serve affordances are showing, and the park and
-  // puppy rounds in flight) lives with the mission wiring; `world` mirrors it
-  // through accessors below.
-  let pendingDemo: Vec2 | undefined;
-
-  // Intent ownership lives here, at the controller edge. A tap gets a
-  // generation before it awaits mission work; only the newest tap may commit a
-  // route after that await. Vehicle requests are serialized separately so an
-  // actor load can finish, commit, and only then let the next request start.
-  let latestDestinationGeneration = 0;
+  // The mission-round state the wiring's rules close over (the fire's burst
+  // total, whether the ability and serve affordances are showing, and the park
+  // and puppy rounds in flight) lives with the mission wiring; `world` mirrors
+  // it through accessors below. The tap session state (intent ownership and
+  // the hand's owed demo tap) lives with the input routing seam built below.
+  // Vehicle requests are serialized separately so an actor load can finish,
+  // commit, and only then let the next request start.
   // Serialized actor replacement lives behind this seam: the queue, its
   // generations, and the pending selection answer are owned there, while the
   // load and the commit stay here because they read and write the live
@@ -432,6 +427,25 @@ export function createGame(deps: GameDeps): Game {
     spawn,
     carPosition: () => carPosition(),
     heading: () => motor?.heading() ?? 0,
+  });
+
+  // Input routing: the destination-tap answer, the intent-ownership edge, the
+  // tap session state and the helper hand's demo plumbing behind one seam. It
+  // is built after the mission wiring because the hand's demo reads the
+  // registry's focus/busy answers and presses the ability through it; the hand
+  // and trace it ticks are the coordinator's world handles above. The motor
+  // arrives live, so a tap taken before the mount is answered as before.
+  const inputRouting = createInputRouting({
+    grid,
+    ring,
+    audio,
+    fleet,
+    missions: missionWiring.missions,
+    vehicleRequests,
+    hand,
+    helperTrace,
+    motor: () => motor,
+    pressAbility: () => missionWiring.pressAbility(),
   });
 
   const world: GameWorld = {
@@ -614,138 +628,11 @@ export function createGame(deps: GameDeps): Game {
   /**
    * The registry's frame: it records the car's position and gives every
    * mission its turn in order (FSM then feedback). The pacers and the helper
-   * hand follow in `tickMissions`, which stays at the edge until Phase 4.
+   * hand follow in `tickMissions`.
    */
   function missionsTick(delta: number, carPosition: Vec2): void {
     world.frameCarPosition = carPosition;
     missionWiring.missions.tick(delta);
-  }
-
-  /**
-   * The one place a destination tap is answered, whether the finger was a
-   * child's or the helper hand's demo.
-   *
-   * Answering the alarm is the same gesture as driving somewhere: tap the
-   * burning house and the car becomes the fire truck and heads over. That is
-   * also how the camera reaches the fire - it follows the car, so the car going
-   * there *is* the pan, with no separate camera state to get stuck in.
-   *
-   * An ice-cream order answers to the same gesture with one tap doing two jobs:
-   * tap the ordering house and the car becomes the truck and heads over, tap it
-   * again once serve is armed and one cone changes hands.
-   *
-   * `point` is where the car is being sent; `aim` is where the finger landed.
-   * They differ when the router snapped the tap onto a prop, and every mission
-   * decision is made against the aim - a cone beside an ordered house must not
-   * be able to steal the serve, nor a hydrant beside a burning one the hose.
-   */
-  async function tapAt(point: Vec2, aim: Vec2 = point): Promise<void> {
-    const generation = ++latestDestinationGeneration;
-    const vehicle = motor;
-    if (vehicle === undefined) {
-      return;
-    }
-    let morphFailed = false;
-    const context: MissionTapContext = {
-      morphFailed: () => {
-        morphFailed = true;
-      },
-    };
-
-    // Ring before routing: a tap is answered within a frame even on the way to
-    // a destination the road network cannot reach.
-    ring.show(point);
-    audio.play('tap');
-
-    await answerMissions(aim, context);
-    await vehicleRequests.waitForVehicleReady();
-
-    // Mission claims are atomic, but their destination route is not. A newer
-    // tap owns the route, and a failed required morph owns no route at all.
-    if (morphFailed || generation !== latestDestinationGeneration) {
-      return;
-    }
-
-    const route = findPath(grid, vehicle.position, point);
-    if (route === undefined) {
-      return;
-    }
-    // A fresh destination is the child driving off, so any ability still in
-    // flight ends where it is rather than playing out behind a departing car.
-    fleet.interruptBurst();
-    vehicle.setPath(route);
-  }
-
-  /**
-   * Whether that tap also answers a mission, before it becomes a destination.
-   *
-   * Each mission claims taps through the registry in registration order: fire
-   * answers the burning house, ice-cream the ordering house (or serves a cone
-   * when armed). The first claim wins; later missions never see that aim.
-   */
-  async function answerMissions(aim: Vec2, context?: MissionTapContext): Promise<void> {
-    await missionWiring.missions.tap(aim, context);
-  }
-
-  /**
-   * The hand helps while a mission is still waiting on the kid; once the hose
-   * (or the serve) is in reach the kid has arrived and needs no help. Its trace
-   * runs first and the poke at the end is the demo tap itself, which is the same
-   * destination tap a finger would have made - so the demo answers whichever
-   * mission is waiting.
-   */
-  function tickHelperHand(delta: number, carPosition: Vec2): void {
-    // Whichever mission is still waiting on the kid is what the hand points
-    // at; `missionFocus` is the registry's resolver, so this is the one
-    // four-mission answer (FR12) — the siren marker included.
-    const focus = missionWiring.missions.focus(carPosition);
-    // The hand is ticked even when the town is quiet, with nothing to point at:
-    // between missions its patience resets, so a new one always gets the full
-    // ten seconds rather than inheriting a count from an empty street.
-    const tap = hand.update(delta, {
-      missionActive: focus.awaiting,
-      destination: focus.destination,
-    });
-    if (tap !== undefined) {
-      // The siren button lives on the HUD, not in the world: the demo makes the
-      // press itself — into the police car first, so the cast is a siren.
-      if (focus.target === 'siren') {
-        void demoSiren();
-      } else {
-        const route = findPath(grid, carPosition, tap);
-        helperTrace.show(
-          route === undefined
-            ? [carPosition, tap]
-            : [...route.waypoints, route.destination],
-        );
-        pendingDemo = tap;
-      }
-    }
-
-    // A trace, and the demo tap it announced, belong only to a mission that
-    // still needs the kid; when the town goes quiet, both are dropped.
-    if (!missionWiring.missions.isBusy()) {
-      helperTrace.hide();
-      pendingDemo = undefined;
-    }
-
-    if (pendingDemo !== undefined && helperTrace.isDone()) {
-      const demo = pendingDemo;
-      pendingDemo = undefined;
-      helperTrace.hide();
-      void tapAt(demo);
-    }
-  }
-
-  /** The hand's demo of the siren button (FR12): be the police, then press. */
-  async function demoSiren(): Promise<void> {
-    if (fleet.activeId() !== 'police') {
-      const committed = await vehicleRequests.requestVehicle('police', 'mission');
-      if (!committed) {
-        return;
-      }
-    }
-    missionWiring.pressAbility();
   }
 
   /**
@@ -890,7 +777,7 @@ export function createGame(deps: GameDeps): Game {
   function tickMissions(delta: number, carPosition: Vec2): void {
     missionsTick(delta, carPosition);
     missionWiring.tickPacers(delta);
-    tickHelperHand(delta, carPosition);
+    inputRouting.tickHelperHand(delta, carPosition);
   }
 
   /**
@@ -931,17 +818,6 @@ export function createGame(deps: GameDeps): Game {
     tickVehicle(deltaSeconds);
   }
 
-  /** The dead-zone honk: the ring answers the tap and the car says hello. */
-  function honk(at: Vec2): void {
-    ring.show(at);
-    audio.honk();
-  }
-
-  /** Any touch at all is a kid playing, so the hand restarts its patience. */
-  function noteActivity(): void {
-    hand.noteActivity();
-  }
-
   /** The kid picked a vehicle on the HUD: queue the latest explicit request. */
   async function selectVehicle(id: VehicleId): Promise<void> {
     await vehicleRequests.requestVehicle(id, 'selection');
@@ -972,11 +848,6 @@ export function createGame(deps: GameDeps): Game {
     return fleet.activeId();
   }
 
-  /** The parent panel's helper toggle: the hand helps, or stays out of it. */
-  function setHelperEnabled(enabled: boolean): void {
-    hand.setEnabled(enabled);
-  }
-
   const ready = mount();
   // A mount that fails before the car exists never reaches `signalDriven`, so
   // the failure is handed to `driven` as well — the edge is waiting there.
@@ -987,15 +858,15 @@ export function createGame(deps: GameDeps): Game {
     ready,
     driven,
     advance,
-    tapAt,
-    honk,
-    noteActivity,
+    tapAt: inputRouting.tapAt,
+    honk: inputRouting.honk,
+    noteActivity: inputRouting.noteActivity,
     selectVehicle,
     callErrandNow,
     pressAbility: missionWiring.pressAbility,
     carPosition: carAt,
     activeVehicle,
-    setHelperEnabled,
+    setHelperEnabled: inputRouting.setHelperEnabled,
     // The rule handles below are the contract suite's surface, not the edge's:
     // `main.ts` reaches the game through the entries above and nothing else.
     // They are what lets `game.test.ts` pin each rule in isolation instead of
@@ -1004,7 +875,7 @@ export function createGame(deps: GameDeps): Game {
     tickPacers: missionWiring.tickPacers,
     absorb: missionWiring.absorb,
     distanceToFire: missionWiring.distanceToFire,
-    tickHelperHand,
+    tickHelperHand: inputRouting.tickHelperHand,
     startPark: missionWiring.startPark,
     startPuppy: missionWiring.startPuppy,
     lightFire: missionWiring.lightFire,
