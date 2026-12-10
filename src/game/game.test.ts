@@ -2147,6 +2147,12 @@ describe('the errand bell: asking the town from the HUD', () => {
       game.advance(1 / 60);
     }
 
+    // A queued marker would read zero here: `secondsUntilDue` answers 0 while
+    // an ask is outstanding, and the busy drop has had 600 frames to clear
+    // one. Above zero, ten seconds into a paused countdown, is the drop
+    // itself — observed at this layer, not only at the pacer's.
+    expect(game.world.rotation.secondsUntilDue()).toBeGreaterThan(0);
+
     // Satisfied by the pacer's own busy gate, not by a second check in the
     // controller: the bell is hidden while a mission runs, so the only way here
     // is a pointerdown already in flight when the errand started. Ten idle
