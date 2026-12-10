@@ -64,6 +64,10 @@ import { createTrafficSystem } from './traffic/trafficSystem';
 import { createVehicleActor } from './vehicle/vehicleActor';
 import { createVehicleMotor } from './vehicle/vehicleMotor';
 import {
+  createVehicleRequests,
+  type VehicleRequestMode,
+} from './vehicle/vehicleRequests';
+import {
   type AbilityEvent,
   createVehicleSystem,
   VEHICLE_IDS,
@@ -75,16 +79,7 @@ const RIDE_HEIGHT = 0.28;
 /** Seconds for the hop-out run to the owner's door (FR10). */
 const DOOR_RUN_SECONDS = 0.7;
 
-/** Which caller owns a serialized actor replacement. */
-type VehicleRequestMode = 'mission' | 'selection' | 'direct';
 type VehicleActor = Awaited<ReturnType<typeof createVehicleActor>>;
-
-interface PendingVehicleRequest {
-  readonly id: VehicleId;
-  readonly mode: VehicleRequestMode;
-  readonly generation: number;
-  readonly resolve: (committed: boolean) => void;
-}
 
 /**
  * The slice of the audio engine the controller calls. The engine itself is
@@ -496,15 +491,15 @@ export function createGame(deps: GameDeps): Game {
   // route after that await. Vehicle requests are serialized separately so an
   // actor load can finish, commit, and only then let the next request start.
   let latestDestinationGeneration = 0;
-  let latestVehicleRequest = 0;
-  let latestSelectionGeneration = 0;
-  // The generation of the switch tap the HUD is currently answering, if any. It
-  // is the same counter the arbitration already stamps, so the pending answer
-  // and the intent that supersedes it can never disagree about who is newest.
-  let pendingSelectionGeneration: number | undefined;
-  let vehicleBusy = false;
-  const vehicleQueue: PendingVehicleRequest[] = [];
-  const vehicleReadyWaiters: Array<() => void> = [];
+  // Serialized actor replacement lives behind this seam: the queue, its
+  // generations, and the pending selection answer are owned there, while the
+  // load and the commit stay here because they read and write the live
+  // actor, the world mirror, the scene, and the fleet activation.
+  const vehicleRequests = createVehicleRequests({
+    load: (id) => loadVehicleActor(id),
+    commit: (next, id, mode) => commitVehicleActor(next, id, mode),
+    setPending: (id) => hud.setPending(id),
+  });
 
   // The seam that lets new missions join without a new tick/tap block here
   // (spec FR13): every mission contributes, the registry owns order, and
@@ -534,7 +529,7 @@ export function createGame(deps: GameDeps): Game {
           }
           mission.respond();
           if (fleet.activeId() !== 'fire') {
-            await requestVehicle('fire', 'mission', context);
+            await vehicleRequests.requestVehicle('fire', 'mission', context);
           }
           return true;
         },
@@ -559,7 +554,7 @@ export function createGame(deps: GameDeps): Game {
           if (action === 'respond') {
             orders.respond();
             if (fleet.activeId() !== 'iceCream') {
-              await requestVehicle('iceCream', 'mission', context);
+              await vehicleRequests.requestVehicle('iceCream', 'mission', context);
             }
             return true;
           }
@@ -777,145 +772,13 @@ export function createGame(deps: GameDeps): Game {
     }
   }
 
-  async function runVehicleRequest(request: PendingVehicleRequest): Promise<void> {
-    try {
-      const next = await loadVehicleActor(request.id);
-      request.resolve(
-        next !== undefined && commitVehicleActor(next, request.id, request.mode),
-      );
-    } catch {
-      // Keep the queue alive even if a future port grows an unexpected throw.
-      request.resolve(false);
-    } finally {
-      // Every accepted request ends in exactly one of commit or failure, so
-      // this is the one place the answer has to be withdrawn from. Arbitration
-      // still decides what became active; this only stops claiming otherwise.
-      settlePendingSelection(request);
-    }
-  }
-
-  /**
-   * Withdraws the pending answer, but only from the request that raised it. A
-   * superseded request settling must leave the newest tap's answer standing, or
-   * a fast triple-tap would blink the ring off the vehicle the child last chose.
-   */
-  function settlePendingSelection(request: PendingVehicleRequest): void {
-    if (pendingSelectionGeneration !== request.generation) {
-      return;
-    }
-    pendingSelectionGeneration = undefined;
-    hud.setPending(undefined);
-  }
-
-  function waitForVehicleReady(): Promise<void> {
-    if (!vehicleBusy && vehicleQueue.length === 0) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => vehicleReadyWaiters.push(resolve));
-  }
-
-  function releaseVehicleReadyWaiters(): void {
-    if (vehicleBusy || vehicleQueue.length > 0) {
-      return;
-    }
-    const waiters = vehicleReadyWaiters.splice(0);
-    for (const resolve of waiters) {
-      resolve();
-    }
-  }
-
-  function drainVehicleQueue(): void {
-    if (vehicleBusy) {
-      return;
-    }
-    const request = vehicleQueue.shift();
-    if (request === undefined) {
-      releaseVehicleReadyWaiters();
-      return;
-    }
-    if (
-      request.mode === 'selection' &&
-      request.generation !== latestSelectionGeneration
-    ) {
-      // Skipped as stale. It is still a terminal outcome for the answer, but
-      // only if it is the one holding it — a newer tap has already claimed it.
-      settlePendingSelection(request);
-      request.resolve(false);
-      drainVehicleQueue();
-      return;
-    }
-
-    // Starting the first accepted request before returning makes it genuinely
-    // in-flight; later selections can only wait behind it.
-    vehicleBusy = true;
-    void runVehicleRequest(request).finally(() => {
-      vehicleBusy = false;
-      drainVehicleQueue();
-      releaseVehicleReadyWaiters();
-    });
-  }
-
-  /**
-   * Queues one actor replacement behind every earlier replacement. A mission
-   * request is never cancelled once its FSM claim is visible; a queued HUD
-   * selection may be skipped when a newer HUD selection has arrived.
-   */
-  function enqueueVehicleRequest(
-    id: VehicleId,
-    mode: VehicleRequestMode,
-  ): Promise<boolean> {
-    const generation = ++latestVehicleRequest;
-    if (mode === 'selection') {
-      latestSelectionGeneration = generation;
-      // Answer the tap here, in the same synchronous turn as the pointer event:
-      // everything below this line may await an actor load, and the button must
-      // not sit mute through it. Only a real tap answers — a mission's own morph
-      // and a direct swap are things the child did not ask for.
-      pendingSelectionGeneration = generation;
-      try {
-        hud.setPending(id);
-      } catch {
-        // Same reasoning as the guard in `runVehicleRequest`: a port that throws
-        // here would strand the request before it ever reaches the queue, so the
-        // tap would neither commit nor resolve. The answer is worth losing.
-        pendingSelectionGeneration = undefined;
-      }
-    }
-
-    let resolveRequest!: (committed: boolean) => void;
-    const result = new Promise<boolean>((resolve) => {
-      resolveRequest = resolve;
-    });
-    vehicleQueue.push({ id, mode, generation, resolve: resolveRequest });
-    drainVehicleQueue();
-    return result;
-  }
-
-  async function requestVehicle(
-    id: VehicleId,
-    mode: Exclude<VehicleRequestMode, 'direct'>,
-    context?: MissionTapContext,
-  ): Promise<boolean> {
-    const committed = await enqueueVehicleRequest(id, mode);
-    if (!committed) {
-      context?.morphFailed();
-    }
-    return committed;
-  }
-
-  async function swapVehicle(id: VehicleId): Promise<void> {
-    // Keep the controller seam serialised even for direct test/helper callers;
-    // direct swaps do not claim the active-ID commit owned by mission/HUD paths.
-    await enqueueVehicleRequest(id, 'direct');
-  }
-
   /** The respond gesture for the park errand: become the truck, head over. */
   async function headToGarbageTruck(context?: MissionTapContext): Promise<boolean> {
     if (!park.respond()) {
       return false;
     }
     if (fleet.activeId() !== 'garbage') {
-      return requestVehicle('garbage', 'mission', context);
+      return vehicleRequests.requestVehicle('garbage', 'mission', context);
     }
     return true;
   }
@@ -1448,7 +1311,7 @@ export function createGame(deps: GameDeps): Game {
     audio.play('tap');
 
     await answerMissions(aim, context);
-    await waitForVehicleReady();
+    await vehicleRequests.waitForVehicleReady();
 
     // Mission claims are atomic, but their destination route is not. A newer
     // tap owns the route, and a failed required morph owns no route at all.
@@ -1530,7 +1393,7 @@ export function createGame(deps: GameDeps): Game {
   /** The hand's demo of the siren button (FR12): be the police, then press. */
   async function demoSiren(): Promise<void> {
     if (fleet.activeId() !== 'police') {
-      const committed = await requestVehicle('police', 'mission');
+      const committed = await vehicleRequests.requestVehicle('police', 'mission');
       if (!committed) {
         return;
       }
@@ -1738,7 +1601,7 @@ export function createGame(deps: GameDeps): Game {
 
   /** The kid picked a vehicle on the HUD: queue the latest explicit request. */
   async function selectVehicle(id: VehicleId): Promise<void> {
-    await requestVehicle(id, 'selection');
+    await vehicleRequests.requestVehicle(id, 'selection');
   }
 
   /**
@@ -1804,7 +1667,7 @@ export function createGame(deps: GameDeps): Game {
     lightFire,
     lightOrder,
     activate,
-    swapVehicle,
+    swapVehicle: vehicleRequests.swapVehicle,
     headToGarbageTruck,
     serveArmedNow,
     deliverPuppy,
