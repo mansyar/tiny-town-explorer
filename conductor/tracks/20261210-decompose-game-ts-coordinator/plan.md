@@ -18,13 +18,13 @@
 - **Covers:** FR-1, NFR-4
 - **Touches:** `src/game/game.ts`, `src/game/vehicle/vehicleRequests.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Extract vehicle-request queue** — covers: FR-1
-  - [ ] **P1.T1.1:** Move request modes, pending-request state, and serialization logic to `vehicle/vehicleRequests.ts`
-  - [ ] **P1.T1.2:** Expose a narrow deps/callback interface; no import of `game.ts`
-- [ ] **P1.T2: Rewire coordinator** — covers: FR-1
-  - [ ] **P1.T2.1:** Replace the closure blocks with seam calls; delete moved code
+- [x] **P1.T1: Extract vehicle-request queue** — covers: FR-1
+  - [x] **P1.T1.1:** Move request modes, pending-request state, and serialization logic to `vehicle/vehicleRequests.ts`
+  - [x] **P1.T1.2:** Expose a narrow deps/callback interface; no import of `game.ts`
+- [x] **P1.T2: Rewire coordinator** — covers: FR-1
+  - [x] **P1.T2.1:** Replace the closure blocks with seam calls; delete moved code
 
 ## Phase 2: FX/Audio Wiring Seam
 
