@@ -217,6 +217,10 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // was still loading. The boot actor is only the default; never overwrite a
     // replacement that won during the driven-before-ready window.
     if (slots.actor !== undefined) {
+      // The boot actor lost the race and is discarded unmounted; free its
+      // enriched material clones rather than leaking them (deviation: this
+      // seam is the only place the discard happens).
+      car.dispose?.();
       return;
     }
     deps.scene.add(car.object);

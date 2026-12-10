@@ -1,5 +1,13 @@
-import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
-import { describe, expect, it } from 'vitest';
+import {
+  Box3,
+  BoxGeometry,
+  DataTexture,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+} from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import type { ModelLibrary } from '../assets/modelLibrary';
 import type { Obstacle } from '../collision/collision';
 import {
@@ -7,6 +15,11 @@ import {
   IMPACT_SQUASH,
   MODEL_FACING_YAW,
   ROAD_SURFACE_HEIGHT,
+  VEHICLE_DETAIL_ROUGHNESS,
+  VEHICLE_GLASS_ROUGHNESS,
+  VEHICLE_HUB_ROUGHNESS,
+  VEHICLE_PAINT_ROUGHNESS,
+  VEHICLE_TIRE_ROUGHNESS,
 } from './vehicleActor';
 import { createVehicleMotor } from './vehicleMotor';
 
@@ -139,6 +152,101 @@ describe('createVehicleActor', () => {
     expect(motor.bounceProgress()).toBeUndefined();
     expect(model?.scale.y).toBeCloseTo(1, 6);
     expect(model?.scale.x).toBeCloseTo(1, 6);
+  });
+
+  it('gives paint, glass, tires and hubs their own finishes without mutating the template', async () => {
+    const templateMaterial = new MeshLambertMaterial({ color: 0xcc3322 });
+    const model = new Group();
+    for (const name of [
+      'body',
+      'wheel-front-left',
+      'wheel-back-right',
+      'cab-window-left',
+      'grill',
+    ]) {
+      const part = new Mesh(new BoxGeometry(0.5, 0.5, 0.9), templateMaterial);
+      part.name = name;
+      model.add(part);
+    }
+    const actor = await createVehicleActor(
+      library(() => model.clone(true)),
+      'car.glb',
+      createVehicleMotor(),
+    );
+
+    const finishOf = (name: string): MeshStandardMaterial => {
+      const mesh = actor.object.getObjectByName(name) as Mesh | undefined;
+      expect(mesh, name).toBeInstanceOf(Mesh);
+      const material = mesh?.material as MeshStandardMaterial;
+      expect(material).toBeInstanceOf(MeshStandardMaterial);
+      expect(material).not.toBe(templateMaterial);
+      return material;
+    };
+
+    expect(finishOf('body').roughness).toBeCloseTo(VEHICLE_PAINT_ROUGHNESS);
+    expect(finishOf('wheel-front-left').roughness).toBeCloseTo(VEHICLE_TIRE_ROUGHNESS);
+    expect(finishOf('wheel-back-right').roughness).toBeCloseTo(VEHICLE_TIRE_ROUGHNESS);
+    expect(finishOf('cab-window-left').roughness).toBeCloseTo(VEHICLE_GLASS_ROUGHNESS);
+    expect(finishOf('grill').roughness).toBeCloseTo(VEHICLE_DETAIL_ROUGHNESS);
+    expect(VEHICLE_GLASS_ROUGHNESS).toBeLessThan(VEHICLE_PAINT_ROUGHNESS);
+    expect(VEHICLE_PAINT_ROUGHNESS).toBeLessThan(VEHICLE_TIRE_ROUGHNESS);
+    expect(VEHICLE_HUB_ROUGHNESS).toBeLessThan(VEHICLE_TIRE_ROUGHNESS);
+
+    // One shared template material still yields one clone per finish, and the
+    // template itself keeps its own type and colour: enrichment is per actor.
+    expect(finishOf('body')).not.toBe(finishOf('wheel-front-left'));
+    expect(finishOf('wheel-front-left')).toBe(finishOf('wheel-back-right'));
+    expect(templateMaterial).toBeInstanceOf(MeshLambertMaterial);
+    expect(templateMaterial.color.getHex()).toBe(0xcc3322);
+  });
+
+  it('keeps a standard template’s map while changing only its finish', async () => {
+    const map = new DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);
+    const templateMaterial = new MeshStandardMaterial({
+      color: 0x889988,
+      map,
+      roughness: 0.9,
+    });
+    const model = new Group();
+    const mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.9), templateMaterial);
+    mesh.name = 'body';
+    model.add(mesh);
+    const actor = await createVehicleActor(
+      library(() => model.clone(true)),
+      'car.glb',
+      createVehicleMotor(),
+    );
+
+    const enriched = actor.object.getObjectByName('body') as Mesh | undefined;
+    const material = enriched?.material as MeshStandardMaterial;
+    expect(material).toBeInstanceOf(MeshStandardMaterial);
+    expect(material.map).toBe(map);
+    expect(material.roughness).toBeCloseTo(VEHICLE_PAINT_ROUGHNESS);
+    expect(templateMaterial.roughness).toBeCloseTo(0.9);
+    expect(material).not.toBe(templateMaterial);
+  });
+
+  it('frees the enriched clones on dispose, leaving the template alone', async () => {
+    const templateMaterial = new MeshLambertMaterial({ color: 0xcc3322 });
+    const model = new Group();
+    const mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.9), templateMaterial);
+    mesh.name = 'body';
+    model.add(mesh);
+    const actor = await createVehicleActor(
+      library(() => model.clone(true)),
+      'car.glb',
+      createVehicleMotor(),
+    );
+    const enriched = (actor.object.getObjectByName('body') as Mesh)
+      .material as MeshStandardMaterial;
+    const enrichedSpy = vi.spyOn(enriched, 'dispose');
+    const templateSpy = vi.spyOn(templateMaterial, 'dispose');
+
+    actor.dispose?.();
+
+    expect(enrichedSpy).toHaveBeenCalledTimes(1);
+    expect(templateSpy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it('follows the car as it drives', async () => {

@@ -626,6 +626,10 @@ export function createGame(deps: GameDeps): Game {
         townMounting.slots.motor?.position ?? spawn,
         townMounting.slots.motor?.heading() ?? 0,
       );
+      // The swap has committed, so the previous actor's enriched material
+      // clones are freed here; its shared template geometry stays owned by
+      // the model library.
+      previousActor?.dispose?.();
       return true;
     } catch {
       restoreVehicleActor(

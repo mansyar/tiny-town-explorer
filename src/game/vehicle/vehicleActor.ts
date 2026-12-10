@@ -1,4 +1,13 @@
-import { Box3, Group, Mesh, type Object3D, Vector3 } from 'three';
+import {
+  Box3,
+  Group,
+  type Material,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  type Object3D,
+  Vector3,
+} from 'three';
 import type { ModelLibrary } from '../assets/modelLibrary';
 
 /**
@@ -69,6 +78,119 @@ export interface VehicleActor {
   readonly object: Group;
   /** Copies the motor's position and heading onto the model. */
   sync(): void;
+  /**
+   * Frees this actor's enriched material clones. Optional because the
+   * controller's test doubles build partial actors; production actors always
+   * provide it. The library's shared templates are never freed here.
+   */
+  dispose?(): void;
+}
+
+/** Candy-paint finish for bodywork: a clear sun highlight over the palette. */
+export const VEHICLE_PAINT_ROUGHNESS = 0.42;
+/** Glossy finish for glazing and lamps. */
+export const VEHICLE_GLASS_ROUGHNESS = 0.16;
+/** Matte finish for tires, so the paint reads against them. */
+export const VEHICLE_TIRE_ROUGHNESS = 0.92;
+/** Painted-metal finish for hubcaps. */
+export const VEHICLE_HUB_ROUGHNESS = 0.45;
+/** Satin finish for grills, bumpers, arms and other detail parts. */
+export const VEHICLE_DETAIL_ROUGHNESS = 0.58;
+
+type VehicleFinish = 'paint' | 'glass' | 'tire' | 'hub' | 'detail';
+
+const FINISHES: Readonly<
+  Record<VehicleFinish, { roughness: number; metalness: number }>
+> = {
+  paint: { roughness: VEHICLE_PAINT_ROUGHNESS, metalness: 0.06 },
+  glass: { roughness: VEHICLE_GLASS_ROUGHNESS, metalness: 0.05 },
+  tire: { roughness: VEHICLE_TIRE_ROUGHNESS, metalness: 0 },
+  hub: { roughness: VEHICLE_HUB_ROUGHNESS, metalness: 0.18 },
+  detail: { roughness: VEHICLE_DETAIL_ROUGHNESS, metalness: 0.08 },
+};
+
+/**
+ * Which finish one part carries, from the name the kit gave it.
+ *
+ * Kenney bodies are one mesh textured from a palette atlas, so the node name
+ * is the only paint/glass/tire seam there is; the authored ice-cream truck
+ * names its materials the same way. Hubs are checked before wheels because a
+ * hubcap node is a wheel part that should shine like trim, not tread.
+ */
+function finishFor(nodeName: string, materialName: string): VehicleFinish {
+  const key = `${nodeName} ${materialName}`.toLowerCase();
+  if (key.includes('hub')) {
+    return 'hub';
+  }
+  if (key.includes('wheel') || key.includes('tyre') || key.includes('tire')) {
+    return 'tire';
+  }
+  if (
+    key.includes('glass') ||
+    key.includes('window') ||
+    key.includes('windshield') ||
+    key.includes('headlight')
+  ) {
+    return 'glass';
+  }
+  if (key.includes('body')) {
+    return 'paint';
+  }
+  return 'detail';
+}
+
+/**
+ * Gives one actor's model its own finishes: paint sheen on the body, gloss on
+ * glazing, matte tread on the wheels. The library shares template materials
+ * across every clone, so each finish is a per-actor clone — the shared
+ * template keeps its own finish untouched — and the clones are registered in
+ * `owned` for {@link VehicleActor.dispose}.
+ */
+function enrichVehicleMaterials(model: Object3D, owned: Set<Material>): void {
+  const clones = new Map<string, Material>();
+  const enrichOne = (source: Material, finish: VehicleFinish): Material => {
+    const key = `${finish}|${source.uuid}`;
+    const existing = clones.get(key);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const spec = FINISHES[finish];
+    let enriched: Material;
+    if (source instanceof MeshStandardMaterial) {
+      const standard = source.clone();
+      standard.roughness = spec.roughness;
+      standard.metalness = spec.metalness;
+      enriched = standard;
+    } else if (source instanceof MeshLambertMaterial) {
+      enriched = new MeshStandardMaterial({
+        color: source.color.clone(),
+        map: source.map ?? undefined,
+        emissive: source.emissive.clone(),
+        emissiveIntensity: source.emissiveIntensity,
+        roughness: spec.roughness,
+        metalness: spec.metalness,
+      });
+      enriched.name = source.name;
+      enriched.side = source.side;
+      enriched.transparent = source.transparent;
+      enriched.opacity = source.opacity;
+    } else {
+      enriched = source.clone();
+    }
+    clones.set(key, enriched);
+    owned.add(enriched);
+    return enriched;
+  };
+  model.traverse((node) => {
+    if (!(node instanceof Mesh)) {
+      return;
+    }
+    const source = node.material;
+    const finish = finishFor(node.name, Array.isArray(source) ? '' : source.name);
+    node.material = Array.isArray(source)
+      ? source.map((material) => enrichOne(material, finish))
+      : enrichOne(source, finish);
+  });
 }
 
 /**
@@ -128,6 +250,8 @@ export async function createVehicleActor(
 ): Promise<VehicleActor> {
   const { facingYaw = MODEL_FACING_YAW, fitLength, castsShadow } = options;
   const model = await library.instantiate(url);
+  const ownedMaterials = new Set<Material>();
+  enrichVehicleMaterials(model, ownedMaterials);
   if (castsShadow !== undefined) {
     model.traverse((node) => {
       if (node instanceof Mesh) {
@@ -157,6 +281,12 @@ export async function createVehicleActor(
   const restScale = model.scale.clone();
   const actor: VehicleActor = {
     object,
+    dispose(): void {
+      for (const material of ownedMaterials) {
+        material.dispose();
+      }
+      ownedMaterials.clear();
+    },
     sync(): void {
       object.position.x = motor.position.x;
       object.position.z = motor.position.z;
