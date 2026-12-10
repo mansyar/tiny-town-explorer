@@ -1,0 +1,32 @@
+{
+  "id": "20261211-session-variety",
+  "title": "Session Variety",
+  "type": "feature",
+  "priority": "medium",
+  "status": "new",
+  "depends_on": [],
+  "roadmap_items": ["RM-6"],
+  "created_at": "2026-12-11",
+  "updated_at": "2026-12-11",
+  "branch": "feat/20261211-session-variety",
+  "base_branch": "main",
+  "base_sha": "580f93073675dd2a4f914330f902ac5793b08e27",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "progress": {
+    "phases_total": 4,
+    "phases_completed": 0,
+    "tasks_total": 11,
+    "tasks_completed": 0
+  },
+  "last_checkpoint": null,
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": null,
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
