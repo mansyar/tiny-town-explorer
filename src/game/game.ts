@@ -591,6 +591,9 @@ export function createGame(deps: GameDeps): Game {
     if (addedNext) {
       scene.remove(next.object);
     }
+    // The failed replacement is discarded, so free its enriched material
+    // clones just like a committed swap frees the previous actor's.
+    next.dispose?.();
     if (removedPrevious && previousActor !== undefined) {
       scene.add(previousActor.object);
     }

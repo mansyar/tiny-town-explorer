@@ -254,6 +254,8 @@ function enrichModelMaterials(
       enriched = new MeshStandardMaterial({
         color: source.color.clone(),
         map: source.map,
+        emissive: source.emissive.clone(),
+        emissiveIntensity: source.emissiveIntensity,
         roughness,
         metalness: 0,
       });
