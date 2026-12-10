@@ -182,6 +182,42 @@
       .hud-button--errand:active {
         transform: scale(0.92);
       }
+      /* FR4's second half: the press also answers with an expanding ring, in
+         the pending ring's own mask language but moving — out and gone while
+         the finger is down, because the click that follows is the moment the
+         bell withdraws itself and an animation keyed to the press must
+         already be spent by then. `:active`, not a class: the press is the
+         trigger, and no JavaScript has to remember to clean it up. */
+      .hud-button--errand:active::after {
+        animation: errand-ring 350ms ease-out;
+        background: #fff;
+        border-radius: 50%;
+        content: '';
+        inset: -13px;
+        opacity: 0;
+        pointer-events: none;
+        position: absolute;
+        -webkit-mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 4px),
+          #000 calc(100% - 3px)
+        );
+        mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 4px),
+          #000 calc(100% - 3px)
+        );
+      }
+      @keyframes errand-ring {
+        0% {
+          opacity: 0.9;
+          transform: scale(0.82);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.18);
+        }
+      }
       /* Asked, or busy. The same two declarations as the ability button's
          `is-hidden`, plus the opacity transition above, which the ability does
          not need: the bell leaves on the frame a child presses it, and a button

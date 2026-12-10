@@ -277,6 +277,11 @@ async function main(): Promise<void> {
     // One call: `setActive` records the committed vehicle, which is what the
     // ability button is derived from.
     hudControls.setActive(game.activeVehicle());
+    // The bell, likewise, is synced at creation rather than left to the first
+    // publish: it is painted visible by default, and a slow boot can have an
+    // errand running before the HUD exists — the town would show a bell over
+    // a busy town for the frame before `tickPacers` corrects it.
+    hudControls.setErrandAvailable(!game.world.missions.isBusy());
   } catch (error) {
     // A failed initial load is a dead end by design, so clean up the things that
     // keep the page alive behind the retry icon: no ticking loop, no resize
