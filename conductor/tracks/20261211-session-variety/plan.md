@@ -39,14 +39,18 @@
 - **Covers:** FR-3, FR-4, AC-2, AC-3
 - **Touches:** `src/game/town/townLayout.ts`, `src/game/town/townLayout.test.ts`, `src/game/town/parkedCarsPlacement.test.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Seeded parked-car selection** — covers: FR-3
-  - [ ] **P2.T1.1: Seeded choice among valid kerb spots/kinds** (per-surface sub-seed from session seed)
-  - [ ] **P2.T1.2: Seed-sweep invariant tests** (fit/kerb hold for every seed; ≥2 seeds differ)
-- [ ] **P2.T2: Seeded dressing selection** — covers: FR-4
-  - [ ] **P2.T2.1: Seeded choice among valid dressing placements** (validity rules unchanged)
-  - [ ] **P2.T2.2: Seed-sweep validity tests** (placement validity holds for every seed; ≥2 seeds differ)
+- [x] **P2.T1: Seeded parked-car selection** — covers: FR-3
+  - [x] **P2.T1.1: Seeded choice among valid kerb spots/kinds** (per-surface sub-seed from session seed)
+  - [x] **P2.T1.2: Seed-sweep invariant tests** (fit/kerb hold for every seed; ≥2 seeds differ)
+- [x] **P2.T2: Seeded dressing selection** — covers: FR-4
+  - [x] **P2.T2.1: Seeded choice among valid dressing placements** (validity rules unchanged)
+  - [x] **P2.T2.2: Seed-sweep validity tests** (placement validity holds for every seed; ≥2 seeds differ)
+
+**Result:** verified — guard `ok:true`, outside-touches none. Parked kinds seeded from all four kinds at authored spots (widest-kind kerb/lane measurements in evidence); dressing model+yaw seeded within never-larger choice sets at fixed offsets. Gate green: check, typecheck, coverage 1017 passed (workflow fallback), build, budgets report-only.
+**Evidence:** conductor/tracks/20261211-session-variety/verification/phase-2.md
+**Checkpoint:** e2235e3
 
 ## Phase 3: Pond Duck Variety & Stability Lock
 
