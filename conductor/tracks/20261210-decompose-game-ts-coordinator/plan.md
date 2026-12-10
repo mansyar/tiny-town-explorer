@@ -93,10 +93,10 @@
 - **Covers:** FR-6, FR-7, NFR-1, NFR-2, NFR-3
 - **Touches:** `src/game/game.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P6.T1: Final slimming** — covers: FR-7
-  - [ ] **P6.T1.1:** Remove leftovers/dead code; `createGame` = seam assembly + frame tick only; ≤ 850 lines
-  - [ ] **P6.T1.2:** Relocate orphaned constants/comments with their seams
-- [ ] **P6.T2: Acceptance sweep** — covers: FR-6
-  - [ ] **P6.T2.1:** Interface-block diff (AC-3), `main.ts` untouched (AC-6), test-logic untouched/import edits listed (AC-4), coverage ≥ 90% (AC-5)
+- [x] **P6.T1: Final slimming** — covers: FR-7
+  - [x] **P6.T1.1:** Remove leftovers/dead code; `createGame` = seam assembly + frame tick only; ≤ 850 lines
+  - [x] **P6.T1.2:** Relocate orphaned constants/comments with their seams
+- [x] **P6.T2: Acceptance sweep** — covers: FR-6
+  - [x] **P6.T2.1:** Interface-block diff (AC-3), `main.ts` untouched (AC-6), test-logic untouched/import edits listed (AC-4), coverage ≥ 90% (AC-5)
