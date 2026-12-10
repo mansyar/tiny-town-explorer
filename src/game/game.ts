@@ -5,50 +5,28 @@ import { createAbilityFx } from './feedback/abilityFx';
 import { createFxAudioWiring } from './feedback/fxAudioWiring';
 import { createPondWatcher } from './feedback/pondSplash';
 import { createTargetRing } from './feedback/targetRing';
-import { createFireFx } from './mission/fireFx';
-import {
-  createFireMission,
-  distanceBetween,
-  FIRE_FLAME,
-  fireAwaitsKid,
-} from './mission/fireMission';
-import { createFirePacer } from './mission/firePacer';
+import type { createFireFx } from './mission/fireFx';
+import type { createFireMission } from './mission/fireMission';
+import type { createFirePacer } from './mission/firePacer';
 import { createHelperHand } from './mission/helperHand';
 import { createHelperTrace } from './mission/helperTrace';
-import { createIceCreamMission, ORDER_CONE } from './mission/iceCreamMission';
-import { createIceCreamPacer } from './mission/iceCreamPacer';
-import { createCelebration } from './mission/missionCelebration';
-import { missionFocus } from './mission/missionFocus';
-import {
-  markerArmed,
-  markerTap,
-  markerVisible,
-  syncMarker,
-} from './mission/missionMarkers';
-import { createMissionRegistry, type MissionTapContext } from './mission/missionRegistry';
-import { createMissionRotation } from './mission/missionRotation';
-import {
-  createOrderBeats,
-  isTapOnHouse,
-  MISSION_SNAP_RADIUS,
-  orderIsOpen,
-  resolveOrderTap,
-} from './mission/orderFlow';
-import { createOrderMarker } from './mission/orderMarker';
-import { type LitterPiece, spawnParkLitter } from './mission/parkLitter';
-import { createLitterField, type LitterField } from './mission/parkLitterFx';
-import { createParkMission, PARK_FIELD, resolveParkTap } from './mission/parkMission';
-import { createParkPickup, type PickupResult } from './mission/parkPickup';
-import { createPuppy } from './mission/puppyFx';
-import { createHeartMarker, createPawMarker } from './mission/puppyMarker';
-import {
-  createPuppyMission,
-  PUPPY_HEART,
-  PUPPY_PAW,
-  resolvePuppyTap,
-} from './mission/puppyMission';
-import { createPuppySpots, type PuppySpot } from './mission/puppySpots';
-import { createServeGate } from './mission/serveGate';
+import type { createIceCreamMission } from './mission/iceCreamMission';
+import type { createIceCreamPacer } from './mission/iceCreamPacer';
+import type { createCelebration } from './mission/missionCelebration';
+import type { createMissionRegistry, MissionTapContext } from './mission/missionRegistry';
+import type { createMissionRotation } from './mission/missionRotation';
+import { createMissionWiring, type MissionWiring } from './mission/missionWiring';
+import type { createOrderBeats } from './mission/orderFlow';
+import type { createOrderMarker } from './mission/orderMarker';
+import type { LitterPiece } from './mission/parkLitter';
+import type { LitterField } from './mission/parkLitterFx';
+import type { createParkMission } from './mission/parkMission';
+import type { createParkPickup, PickupResult } from './mission/parkPickup';
+import type { createPuppy } from './mission/puppyFx';
+import type { createHeartMarker, createPawMarker } from './mission/puppyMarker';
+import type { createPuppyMission } from './mission/puppyMission';
+import type { createPuppySpots, PuppySpot } from './mission/puppySpots';
+import type { createServeGate } from './mission/serveGate';
 import { createSunFx, type SunFacing } from './mission/sunFx';
 import { findPath } from './path/pathfinder';
 import { mountParkedShadows } from './town/parkedShadows';
@@ -70,11 +48,6 @@ import {
   VEHICLE_IDS,
   type VehicleId,
 } from './vehicle/vehicleSystem';
-
-/** How high the carried pup rides, on the roof of whichever car drives. */
-const RIDE_HEIGHT = 0.28;
-/** Seconds for the hop-out run to the owner's door (FR10). */
-const DOOR_RUN_SECONDS = 0.7;
 
 type VehicleActor = Awaited<ReturnType<typeof createVehicleActor>>;
 
@@ -346,95 +319,41 @@ export function createGame(deps: GameDeps): Game {
   const fx = createAbilityFx();
   scene.add(fx.object);
 
-  // The missions need the town's lots, which the grid already holds: a pacer
-  // that decides when a fire is due and where, the state machine that owns it,
-  // the hand that helps after ten quiet seconds, and the fire and route trace
-  // they draw. None of it waits on the models, so the loop can tick it from the
-  // first frame.
-  const mission = createFireMission();
-  // Both pacers choose from the same lots. They never have to avoid each
-  // other's pick, because the two missions never run at once.
-  const houseLots = grid.houses.map((house) => ({
-    id: house.id,
-    position: house.position,
-  }));
-  const pacer = createFirePacer({ houses: houseLots });
+  // The hand that helps after ten quiet seconds and the route trace it draws
+  // are built here; the four missions themselves are wired behind their own
+  // seam below. None of it waits on the models, so the loop can tick it from
+  // the first frame.
   const hand = createHelperHand();
-  const fire = createFireFx();
-  scene.add(fire.object);
   const helperTrace = createHelperTrace();
   scene.add(helperTrace.object);
   // The town's own applause: a smiling sun that comes out when a fire is out.
   const sun = createSunFx();
   scene.add(sun.object);
 
+  // The fleet is not on screen yet, but its engine curve is what gives the car
+  // its voice, so the voice tracks the one vehicle that already drives. It is
+  // built here because the mission wiring holds a slice of it.
+  const fleet = createVehicleSystem();
+
   /**
-   * Sound-and-visual pairings, wired behind one seam: the celebration
-   * hookups every mission completion runs through (FR3), the bonk chime at
-   * its counting edge, the ability bursts and the morph/pond puffs. The
-   * seam owns the pairings and the bonk count; the coordinator hands it the
-   * feedback objects it already owns plus the two mission answers a cast
-   * carries — the garbage sweep and the siren's puppy answer — which stay
-   * here with the missions that own them.
+   * Sound-and-visual pairings, wired behind one seam: the bonk chime at its
+   * counting edge, the ability bursts and the morph/pond puffs. The seam owns
+   * the pairings and the bonk count; the coordinator hands it the feedback
+   * objects it already owns plus the two mission answers a cast carries — the
+   * garbage sweep and the siren's puppy answer — delegated to the mission
+   * wiring built below. The delegation is late-bound through this cell
+   * because the wiring is constructed after the seam (it reads the seam's
+   * celebration hookups); a cast can only land once the game is running, by
+   * which time the cell is filled.
    */
+  let missionWiring!: MissionWiring;
   const fxAudio = createFxAudioWiring({
     fx,
     audio,
     sun,
-    onGulpSweep: sweepGulpCluster,
-    onSirenCast,
+    onGulpSweep: () => missionWiring.sweepGulpCluster(),
+    onSirenCast: () => missionWiring.onSirenCast(),
   });
-  const fireCelebration = createCelebration('fire', fxAudio.celebrationDeps);
-  const orderCelebration = createCelebration('iceCream', fxAudio.celebrationDeps);
-  const parkCelebration = createCelebration('park', fxAudio.celebrationDeps);
-  const puppyCelebration = createCelebration('puppy', fxAudio.celebrationDeps);
-
-  // The second mission: a house that wants ice cream. The pacer decides when
-  // and where, the state machine owns the delivery, the marker shows the order,
-  // and the beats keep its cue and its celebration to one each per order.
-  const orders = createIceCreamMission();
-  const orderPacer = createIceCreamPacer({ houses: houseLots });
-  // One shared calm gap decides *when* the town acts next and — never the
-  // same mission twice — *who* goes: all four missions are in the pool, each
-  // pacer still deciding *where* its own mission lands. The override arrives
-  // as data from the edge, so this module never reads env or location (FR9).
-  const rotation = createMissionRotation({
-    missions: ['fire', 'iceCream', 'park', 'puppy'],
-    ...calmGap,
-  });
-  const orderMarker = createOrderMarker();
-  scene.add(orderMarker.object);
-  const orderBeats = createOrderBeats();
-  // Whether the kid has jingled since this order opened. Serve is a tap on the
-  // house, but only on a truck that has already sang.
-  const serveGate = createServeGate();
-
-  // The third mission: litter under the wheels rather than a tap at range.
-  // The FSM owns the errand, the pure pickup rules own collection, and the
-  // bouncing field is the show they drive.
-  const park = createParkMission();
-  const parkPickup = createParkPickup();
-
-  // The fourth: the pup hides until the siren finds it. The pending half of
-  // the errand lives in Phase 3's session state; the spots, markers and the
-  // two pup instances (the one waiting at the spot, and the tiny rider on
-  // the car) are world objects owned here.
-  const puppySpots = createPuppySpots({ grid });
-  const puppy = createPuppyMission();
-  const pawMarker = createPawMarker();
-  scene.add(pawMarker.object);
-  const heartMarker = createHeartMarker();
-  scene.add(heartMarker.object);
-  const spotPup = createPuppy();
-  spotPup.visible = false;
-  scene.add(spotPup);
-  const riderPup = createPuppy();
-  riderPup.visible = false;
-  scene.add(riderPup);
-
-  // The fleet is not on screen yet, but its engine curve is what gives the car
-  // its voice, so the voice tracks the one vehicle that already drives.
-  const fleet = createVehicleSystem();
 
   // The car and its motor arrive only once the town has been measured, because
   // the hitboxes *are* the mounted art. Until then the loop just holds the sky.
@@ -471,13 +390,11 @@ export function createGame(deps: GameDeps): Game {
     signalDriven = resolve;
     failDriven = reject;
   });
-  // Session state the moved rules close over: the fire's burst total, whether
-  // the ability and serve affordances are currently showing, and the park and
-  // puppy rounds in flight.
-  let fireTotal = 0;
-  let abilityVisible = true;
-  let serveArmed = false;
-  // The demo tap the hand owes, once its trace has finished drawing.
+  // The demo tap the hand owes, once its trace has finished drawing. The
+  // mission-round state the wiring's rules close over (the fire's burst total,
+  // whether the ability and serve affordances are showing, and the park and
+  // puppy rounds in flight) lives with the mission wiring; `world` mirrors it
+  // through accessors below.
   let pendingDemo: Vec2 | undefined;
 
   // Intent ownership lives here, at the controller edge. A tap gets a
@@ -495,160 +412,104 @@ export function createGame(deps: GameDeps): Game {
     setPending: (id) => hud.setPending(id),
   });
 
-  // The seam that lets new missions join without a new tick/tap block here
-  // (spec FR13): every mission contributes, the registry owns order, and
-  // FR12's `missionFocus` is handed in as the one town-wide focus resolver —
-  // a single four-mission answer for the hand, siren marker included. Every
-  // contribution reads session state off `world` at call time, so the registry
-  // is safe to build before the handle that carries it.
-  const missions = createMissionRegistry(
-    [
-      {
-        id: 'fire',
-        tick: (delta) => {
-          mission.update(delta, distanceToFire(world.frameCarPosition));
-          tickFireMission(world.frameCarPosition);
-        },
-        tap: async (aim, context) => {
-          const burning = firePoint();
-          const claimed =
-            markerTap(FIRE_FLAME, {
-              state: mission.snapshot().state,
-              onTarget:
-                burning !== undefined &&
-                distanceBetween(aim, burning) <= MISSION_SNAP_RADIUS,
-            }) === 'respond';
-          if (!claimed) {
-            return false;
-          }
-          mission.respond();
-          if (fleet.activeId() !== 'fire') {
-            await vehicleRequests.requestVehicle('fire', 'mission', context);
-          }
-          return true;
-        },
-        isIdle: () => mission.snapshot().state === 'idle',
-      },
-      {
-        id: 'iceCream',
-        tick: (delta) => {
-          orders.update(delta, distanceToOrder(world.frameCarPosition));
-          tickOrderMission(world.frameCarPosition);
-        },
-        tap: async (aim, context) => {
-          const waiting = orderPoint();
-          const action =
-            waiting === undefined
-              ? 'ignore'
-              : resolveOrderTap({
-                  state: orders.snapshot().state,
-                  onOrderHouse: isTapOnHouse(aim, waiting),
-                  armed: serveArmedNow(),
-                });
-          if (action === 'respond') {
-            orders.respond();
-            if (fleet.activeId() !== 'iceCream') {
-              await vehicleRequests.requestVehicle('iceCream', 'mission', context);
-            }
-            return true;
-          }
-          if (action === 'serve') {
-            orders.serve();
-            return true;
-          }
-          return false;
-        },
-        isIdle: () => orders.snapshot().state === 'idle',
-      },
-      {
-        id: 'park',
-        tick: (delta) => tickParkMission(delta, world.frameCarPosition),
-        tap: async (aim, context) => {
-          const onPiece = world.litter.some(
-            (piece) => distanceBetween(aim, piece.position) <= MISSION_SNAP_RADIUS,
-          );
-          if (resolveParkTap({ state: park.snapshot().state, onPiece }) !== 'respond') {
-            return false;
-          }
-          await headToGarbageTruck(context);
-          return true;
-        },
-        isIdle: () => park.snapshot().state === 'idle',
-      },
-      {
-        id: 'puppy',
-        tick: (delta) => tickPuppyMission(delta, world.frameCarPosition),
-        tap: async (aim) => {
-          const ownerAt = ownerPoint();
-          const action = resolvePuppyTap({
-            state: puppy.snapshot().state,
-            onOwnerHouse: ownerAt !== undefined && isTapOnHouse(aim, ownerAt),
-            armed: puppy.isDeliverReady(),
-          });
-          if (action !== 'deliver' || ownerAt === undefined) {
-            return false;
-          }
-          deliverPuppy(ownerAt);
-          return true;
-        },
-        // The pending whine is half an errand with nowhere else to go: busy
-        // until the siren answers it (FR6), or until it is carried home.
-        isIdle: () => !world.puppyPending && puppy.snapshot().state === 'idle',
-      },
-    ],
-    (carPosition) =>
-      missionFocus({
-        fireState: mission.snapshot().state,
-        fireAt: firePoint(),
-        orderState: orders.snapshot().state,
-        orderAt: orderPoint(),
-        parkState: park.snapshot().state,
-        parkAt: nearestLitterPoint(carPosition),
-        puppyPending: world.puppyPending,
-        puppyState: puppy.snapshot().state,
-        puppySpotAt: world.puppySpot?.position,
-        puppyOwnerAt: puppy.snapshot().state === 'carrying' ? ownerPoint() : undefined,
-        carPosition,
-      }),
-  );
+  // The four-mission wiring: construction, pacers, the shared calm gap, the
+  // registry/`missionFocus` handoff and the session state behind one seam.
+  // The registry seam stays intact — missions join there without a new
+  // tick/tap block here — and filling the cell above lets the FX seam's cast
+  // answers reach the sweep and the siren answer they were handed.
+  missionWiring = createMissionWiring({
+    grid,
+    scene,
+    calmGap,
+    fleet,
+    audio,
+    hud,
+    fxAudio,
+    fx,
+    ring,
+    sun,
+    vehicleRequests,
+    spawn,
+    carPosition: () => carPosition(),
+    heading: () => motor?.heading() ?? 0,
+  });
+
   const world: GameWorld = {
     grid,
     spawn,
     fleet,
     ring,
     fx,
-    mission,
-    pacer,
+    mission: missionWiring.mission,
+    pacer: missionWiring.pacer,
     hand,
-    fire,
+    fire: missionWiring.fire,
     helperTrace,
     sun,
-    fireCelebration,
-    orderCelebration,
-    parkCelebration,
-    puppyCelebration,
-    orders,
-    orderPacer,
-    rotation,
-    orderMarker,
-    orderBeats,
-    serveGate,
-    park,
-    parkPickup,
-    puppySpots,
-    puppy,
-    pawMarker,
-    heartMarker,
-    spotPup,
-    riderPup,
-    missions,
-    litter: [],
-    litterField: undefined,
-    puppyPending: false,
-    puppySpot: undefined,
-    puppyOwnerHouseId: undefined,
-    doorRun: undefined,
-    frameCarPosition: spawn,
+    fireCelebration: missionWiring.fireCelebration,
+    orderCelebration: missionWiring.orderCelebration,
+    parkCelebration: missionWiring.parkCelebration,
+    puppyCelebration: missionWiring.puppyCelebration,
+    orders: missionWiring.orders,
+    orderPacer: missionWiring.orderPacer,
+    rotation: missionWiring.rotation,
+    orderMarker: missionWiring.orderMarker,
+    orderBeats: missionWiring.orderBeats,
+    serveGate: missionWiring.serveGate,
+    park: missionWiring.park,
+    parkPickup: missionWiring.parkPickup,
+    puppySpots: missionWiring.puppySpots,
+    puppy: missionWiring.puppy,
+    pawMarker: missionWiring.pawMarker,
+    heartMarker: missionWiring.heartMarker,
+    spotPup: missionWiring.spotPup,
+    riderPup: missionWiring.riderPup,
+    missions: missionWiring.missions,
+    // The round state lives in the wiring's session — the one copy — and these
+    // accessors mirror it here, so the suite's reads and writes land on the
+    // same values the missions mutate.
+    get litter() {
+      return missionWiring.session.litter;
+    },
+    set litter(value) {
+      missionWiring.session.litter = value;
+    },
+    get litterField() {
+      return missionWiring.session.litterField;
+    },
+    set litterField(value) {
+      missionWiring.session.litterField = value;
+    },
+    get puppyPending() {
+      return missionWiring.session.puppyPending;
+    },
+    set puppyPending(value) {
+      missionWiring.session.puppyPending = value;
+    },
+    get puppySpot() {
+      return missionWiring.session.puppySpot;
+    },
+    set puppySpot(value) {
+      missionWiring.session.puppySpot = value;
+    },
+    get puppyOwnerHouseId() {
+      return missionWiring.session.puppyOwnerHouseId;
+    },
+    set puppyOwnerHouseId(value) {
+      missionWiring.session.puppyOwnerHouseId = value;
+    },
+    get doorRun() {
+      return missionWiring.session.doorRun;
+    },
+    set doorRun(value) {
+      missionWiring.session.doorRun = value;
+    },
+    get frameCarPosition() {
+      return missionWiring.session.frameCarPosition;
+    },
+    set frameCarPosition(value) {
+      missionWiring.session.frameCarPosition = value;
+    },
     library: undefined,
     town: undefined,
     pondWatcher: undefined,
@@ -659,21 +520,6 @@ export function createGame(deps: GameDeps): Game {
     motor: undefined,
     actor: undefined,
   };
-
-  /**
-   * Morphs the fleet by whichever route asked for it, and tells the serve
-   * latch on the way: a jingle only survives on the ice-cream truck, so
-   * leaving it abandons the serve and coming back needs a fresh one.
-   */
-  function activate(id: VehicleId): void {
-    fleet.setActive(id);
-    serveGate.noteActiveVehicle(id);
-    // One call, because the HUD derives the ability button from the committed
-    // vehicle. It used to take a second `hud.setAbility(id)` alongside this one;
-    // that left two functions able to write the same state, which is the defect
-    // class the pending answer's review fix removed.
-    hud.setActive(id);
-  }
 
   /**
    * The car's live position. Before the mount lands there is no motor, and the
@@ -723,7 +569,7 @@ export function createGame(deps: GameDeps): Game {
     actor = previousActor;
     world.actor = previousActor;
     if (mode !== 'direct') {
-      activate(previousActive);
+      missionWiring.activate(previousActive);
     }
   }
 
@@ -748,7 +594,7 @@ export function createGame(deps: GameDeps): Game {
       scene.add(next.object);
       addedNext = true;
       if (mode !== 'direct') {
-        activate(id);
+        missionWiring.activate(id);
       }
       fxAudio.morphPuff(motor?.position ?? spawn, motor?.heading() ?? 0);
       return true;
@@ -765,417 +611,6 @@ export function createGame(deps: GameDeps): Game {
     }
   }
 
-  /** The respond gesture for the park errand: become the truck, head over. */
-  async function headToGarbageTruck(context?: MissionTapContext): Promise<boolean> {
-    if (!park.respond()) {
-      return false;
-    }
-    if (fleet.activeId() !== 'garbage') {
-      return vehicleRequests.requestVehicle('garbage', 'mission', context);
-    }
-    return true;
-  }
-
-  /** Where the fire is burning, if one is. */
-  function firePoint(): Vec2 | undefined {
-    const id = mission.snapshot().fireHouseId;
-    const lot = id === undefined ? undefined : grid.houseById(id);
-    return lot?.position;
-  }
-
-  /** How far the car is from whatever is burning; infinity if nothing is. */
-  function distanceToFire(from: Vec2): number {
-    const burning = firePoint();
-    return burning === undefined
-      ? Number.POSITIVE_INFINITY
-      : distanceBetween(from, burning);
-  }
-
-  /** Where the ice-cream order is waiting, if one is. */
-  function orderPoint(): Vec2 | undefined {
-    const id = orders.snapshot().orderHouseId;
-    const lot = id === undefined ? undefined : grid.houseById(id);
-    return lot?.position;
-  }
-
-  /** How far the car is from the ordering house; infinity if nothing is. */
-  function distanceToOrder(from: Vec2): number {
-    const waiting = orderPoint();
-    return waiting === undefined
-      ? Number.POSITIVE_INFINITY
-      : distanceBetween(from, waiting);
-  }
-
-  /**
-   * Whether serve is armed right now, read from the live car: the ice-cream
-   * truck is driving, it has jingled since the order opened, and it is within
-   * `SERVE_RANGE` of the house. The same answer drives both the ring the kid
-   * sees and the serve tap itself, so what is shown and what is honoured can
-   * never disagree.
-   */
-  function serveArmedNow(): boolean {
-    const waiting = orderPoint();
-    if (waiting === undefined) {
-      return false;
-    }
-    return serveGate.canServe(
-      fleet.activeId(),
-      orders.isServeReady(distanceBetween(carPosition(), waiting)),
-    );
-  }
-
-  /**
-   * The fire's feedback: how the remaining bursts are drawn, whether the hose
-   * button belongs on screen, and its celebration.
-   */
-  function tickFireMission(carPosition: Vec2): void {
-    const snapshot = mission.snapshot();
-
-    // The hose arrives with proximity and leaves with it. While a fire is
-    // burning the ability button *is* the hose button, so it only exists once
-    // the car is close enough to use it. An open order keeps the button: its
-    // jingle is how the kid answers one, wherever the truck happens to be.
-    const showAbility = !fireAwaitsKid(snapshot.state);
-    if (showAbility !== abilityVisible) {
-      abilityVisible = showAbility;
-      hud.setAbilityVisible(showAbility);
-    }
-
-    if (snapshot.fireHouseId === undefined) {
-      fire.extinguish();
-    } else {
-      fire.setBursts(snapshot.burstsLeft, fireTotal);
-    }
-
-    if (snapshot.state === 'complete') {
-      fireCelebration.fire(firePoint() ?? carPosition);
-    }
-  }
-
-  /**
-   * The order's feedback: the cone icon over the house, the jingle cue that
-   * arrives with it, and the handoff celebration.
-   */
-  function tickOrderMission(carPosition: Vec2): void {
-    const snapshot = orders.snapshot();
-
-    // The serve affordance: the ring blooms on the house on the frame serve is
-    // first armed, so "you are close enough, on the right truck, and it sang"
-    // reads as a place to tap rather than a state the kid has to deduce.
-    const armed = markerArmed(ORDER_CONE, snapshot.state, serveArmedNow());
-    if (armed && !serveArmed) {
-      const waiting = orderPoint();
-      if (waiting !== undefined) {
-        ring.show(waiting);
-      }
-    }
-    serveArmed = armed;
-
-    // The cone icon floats over the ordering house while the order is open, and
-    // the celebration clears it: one order, one beat of attention. Level-synced
-    // through the shared marker layer (FR2).
-    syncMarker(orderIsOpen(snapshot.state), orderMarker);
-
-    // Cues fire on the edge, never on the state: `spawned` lasts as long as the
-    // kid takes, but the jingle is owed once.
-    const beats = orderBeats(snapshot);
-    if (beats.orderOpened) {
-      // Sound and visual pair: the cone icon's other half is the truck's own
-      // jingle, which is exactly the hint about which vehicle delivers it.
-      audio.playAbility([{ kind: 'jingle' }]);
-    }
-    if (beats.served) {
-      // Two pairs, both complete: the cone handoff is the `cones` burst the
-      // free-play ability throws, with the same one-shot it sounds for `cones`
-      // there, and the win is the shared celebration plus the unified sparkle
-      // - nothing here is heard without being seen, or seen without a sound.
-      orderCelebration.fire(orderPoint() ?? carPosition);
-    }
-  }
-
-  /**
-   * One frame of the clean-up (FR1–FR5): the field bounces, the wheels
-   * collect whatever they pass, and the FSM learns how far the litter is. The
-   * pickup rules own *which* pieces and *when*; this owns the show around
-   * them — poofs, gulps, and the one celebration.
-   */
-  function tickParkMission(delta: number, carPosition: Vec2): void {
-    if (markerVisible(PARK_FIELD, park.snapshot().state)) {
-      world.litterField?.update(delta);
-    }
-    if (world.litter.length > 0) {
-      absorb(parkPickup.update(delta, carPosition, world.litter), true);
-    }
-    park.update(delta, distanceToLitter(carPosition));
-  }
-
-  /**
-   * Applies one pickup or sweep to the field, the mission and the show.
-   * `voiceGulp` is false for sweeps: the truck's cast already sounded the one
-   * gulp for the group (FR4), while each drive-over piece earns its own (FR3).
-   */
-  function absorb(result: PickupResult, voiceGulp: boolean): void {
-    if (result.collected.length === 0) {
-      return;
-    }
-    // Driving over the litter can *be* the answer (FR2's gesture, drive-first):
-    // the first piece taken while still `spawned` responds the mission — FSM
-    // synchronously, so `finish()` below always sees an answered errand — and
-    // morphs the fleet if the kid brought the wrong truck.
-    if (park.snapshot().state === 'spawned') {
-      void headToGarbageTruck();
-    }
-    const taken = new Set(result.collected.map((piece) => piece.id));
-    world.litter = world.litter.filter((piece) => !taken.has(piece.id));
-    for (const piece of result.collected) {
-      world.litterField?.remove(piece.id);
-      fx.burst('poof', piece.position, 0);
-    }
-    if (voiceGulp && result.gulp) {
-      audio.play('gulp');
-    }
-    const last = result.collected[result.collected.length - 1];
-    if (result.complete && park.finish() && last !== undefined) {
-      // `complete` only ever rides with a non-empty take (parkPickup's rule),
-      // so the last piece — and where it fell — is always here to celebrate.
-      parkCelebration.fire(last.position);
-    }
-  }
-
-  /**
-   * One frame of the errand (FR6–FR10): distances in, the edges that matter
-   * out — the scoop (paw clears, pup rides, heart blooms), the rider on the
-   * car, the run to the door, and the quiet stage reset after the cheer.
-   */
-  function tickPuppyMission(delta: number, carPosition: Vec2): void {
-    pawMarker.update(delta);
-    heartMarker.update(delta);
-
-    const spotAt = world.puppySpot?.position;
-    const ownerAt = ownerPoint();
-    const before = puppy.snapshot().state;
-    puppy.update(
-      delta,
-      spotAt === undefined
-        ? Number.POSITIVE_INFINITY
-        : distanceBetween(carPosition, spotAt),
-      ownerAt === undefined
-        ? Number.POSITIVE_INFINITY
-        : distanceBetween(carPosition, ownerAt),
-    );
-    const after = puppy.snapshot().state;
-
-    // One marker at a time, by state — the shared layer owns which (FR2):
-    // the paw while searching, the heart while carrying, neither otherwise.
-    syncMarker(markerVisible(PUPPY_PAW, after), pawMarker);
-    syncMarker(markerVisible(PUPPY_HEART, after), heartMarker, ownerAt);
-
-    if (before === 'searching' && after === 'carrying') {
-      // FR8/FR9: the paw was the last thing to point at; now the pup rides —
-      // the markers themselves followed the state rule above; this is the bark.
-      spotPup.visible = false;
-      riderPup.visible = true;
-      audio.play('bark');
-    }
-    if (after === 'carrying') {
-      // The little passenger stands on the roof, wherever the car is headed.
-      riderPup.position.set(carPosition.x, RIDE_HEIGHT, carPosition.z);
-    }
-
-    advanceDoorRun(delta);
-    if (before === 'complete' && after === 'idle') {
-      clearPuppyStage();
-    }
-  }
-
-  /** The hop-out glide: the spot pup closes from the car to the door (FR10). */
-  function advanceDoorRun(delta: number): void {
-    if (world.doorRun === undefined) {
-      return;
-    }
-    world.doorRun.t = Math.min(1, world.doorRun.t + delta / DOOR_RUN_SECONDS);
-    spotPup.position.x =
-      world.doorRun.from.x +
-      (world.doorRun.to.x - world.doorRun.from.x) * world.doorRun.t;
-    spotPup.position.z =
-      world.doorRun.from.z +
-      (world.doorRun.to.z - world.doorRun.from.z) * world.doorRun.t;
-    if (world.doorRun.t >= 1) {
-      world.doorRun = undefined;
-    }
-  }
-
-  /** The pup went inside; the street is clean for whatever is drawn next. */
-  function clearPuppyStage(): void {
-    spotPup.visible = false;
-    riderPup.visible = false;
-    pawMarker.hide();
-    heartMarker.hide();
-  }
-
-  /** FR10: hop out at the car, run to the door, then the town applauds. */
-  function deliverPuppy(ownerAt: Vec2): void {
-    if (!puppy.deliver()) {
-      return;
-    }
-    heartMarker.hide();
-    riderPup.visible = false;
-    spotPup.position.set(world.frameCarPosition.x, 0, world.frameCarPosition.z);
-    spotPup.visible = true;
-    world.doorRun = {
-      from: { ...world.frameCarPosition },
-      to: ownerAt,
-      t: 0,
-    };
-    puppyCelebration.fire(ownerAt);
-  }
-
-  /** Opens a clean-up: a fresh field, a reset collector, the town's chime. */
-  function startPark(): void {
-    if (!park.spawn()) {
-      return;
-    }
-    world.litter = spawnParkLitter({ grid });
-    parkPickup.reset();
-    if (world.litterField !== undefined) {
-      scene.remove(world.litterField.object);
-      world.litterField.dispose();
-    }
-    const field = createLitterField(world.litter);
-    world.litterField = field;
-    scene.add(field.object);
-    audio.play('chime');
-    parkCelebration.rearm();
-  }
-
-  /**
-   * Draws the pup's round (FR6): hiding spot, owner house ≥2 tiles away, the
-   * quiet whine, and the pending flag that makes the town busy and the hand
-   * point at the siren button until the kid answers.
-   */
-  function startPuppy(): void {
-    if (puppy.snapshot().state !== 'idle' || world.puppyPending) {
-      return;
-    }
-    const spot = puppySpots.drawSpot();
-    const ownerId = puppySpots.drawOwnerHouse(spot);
-    if (ownerId === undefined) {
-      return;
-    }
-    world.puppySpot = spot;
-    world.puppyOwnerHouseId = ownerId;
-    world.puppyPending = true;
-    spotPup.position.set(spot.position.x, 0, spot.position.z);
-    spotPup.visible = true;
-    riderPup.visible = false;
-    audio.play('bark');
-    // FR6: the pulse is the quiet town's ask; the siren's answer clears it.
-    hud.setPolicePulse(true);
-    puppyCelebration.rearm();
-  }
-
-  /** The nearest live piece of litter, for the hand's destination (FR12). */
-  function nearestLitterPoint(from: Vec2): Vec2 | undefined {
-    let bestDistance = Number.POSITIVE_INFINITY;
-    let best: Vec2 | undefined;
-    for (const piece of world.litter) {
-      const distance = distanceBetween(from, piece.position);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = piece.position;
-      }
-    }
-    return best;
-  }
-
-  /** How far the truck is from the nearest piece; infinity when none remain. */
-  function distanceToLitter(from: Vec2): number {
-    const nearest = nearestLitterPoint(from);
-    return nearest === undefined
-      ? Number.POSITIVE_INFINITY
-      : distanceBetween(from, nearest);
-  }
-
-  /** Where the owner's door is for this round, if the pup has been drawn. */
-  function ownerPoint(): Vec2 | undefined {
-    return world.puppyOwnerHouseId === undefined
-      ? undefined
-      : grid.houseById(world.puppyOwnerHouseId)?.position;
-  }
-
-  /** Puts a fire on a lot: mission state, visual and alarm in one step. */
-  function lightFire(houseId: string): boolean {
-    const lot = grid.houseById(houseId);
-    if (lot === undefined || !mission.spawn(houseId)) {
-      return false;
-    }
-    fire.place(lot.position);
-    fireTotal = mission.snapshot().burstsLeft;
-    fire.setBursts(fireTotal, fireTotal);
-    fireCelebration.rearm();
-    sun.hide();
-    audio.play('chime');
-    return true;
-  }
-
-  /** Opens an order at a lot: mission state and cone icon in one step. */
-  function lightOrder(houseId: string): boolean {
-    const lot = grid.houseById(houseId);
-    if (lot === undefined || !orders.spawn(houseId)) {
-      return false;
-    }
-    orderMarker.place(lot.position);
-    orderMarker.show();
-    // A fresh order starts with no jingle: the one that served the last cone
-    // must not carry over into this delivery.
-    serveGate.noteOrderOpened();
-    orderCelebration.rearm();
-    return true;
-  }
-
-  /**
-   * One shared calm gap for the town (spec FR11): the rotation says when the
-   * town is next due and, never the same mission twice, whose turn it is — so
-   * only one spawn can be considered per frame, and the chosen mission's own
-   * pacer picks where it lands.
-   */
-  function tickPacers(delta: number): void {
-    const due = rotation.update(delta, missions.isBusy());
-
-    if (due === 'fire') {
-      const house = pacer.pickHouse();
-      if (house !== undefined) {
-        lightFire(house);
-      }
-    } else if (due === 'iceCream') {
-      const house = orderPacer.pickHouse();
-      if (house !== undefined) {
-        lightOrder(house);
-      }
-    } else if (due === 'park') {
-      startPark();
-    } else if (due === 'puppy') {
-      startPuppy();
-    }
-
-    // The errand bell is offered only while the town is idle (spec FR2), from
-    // the same predicate that gated the dispatch above — one rule, read twice,
-    // so the button and the spawn gate cannot disagree about whether the town
-    // is free.
-    //
-    // Read *after* the dispatch, not before: an errand that starts in this
-    // frame has to withdraw the bell in this same frame, or a child can spend
-    // the whole errand tapping a control that will not answer.
-    //
-    // Deliberately not cached behind a "changed" flag the way `abilityBusy` is.
-    // Availability is derived from the registry every frame rather than being
-    // an event, and a cache here goes stale the moment the HUD is built after
-    // the state settled: a slow boot can have an errand running before the
-    // buttons exist, and the bell would then sit on screen for all of it with
-    // nothing left to tell the controller it was wrong.
-    hud.setErrandAvailable(!missions.isBusy());
-  }
-
   /**
    * The registry's frame: it records the car's position and gives every
    * mission its turn in order (FSM then feedback). The pacers and the helper
@@ -1183,71 +618,7 @@ export function createGame(deps: GameDeps): Game {
    */
   function missionsTick(delta: number, carPosition: Vec2): void {
     world.frameCarPosition = carPosition;
-    missions.tick(delta);
-  }
-
-  /**
-   * The ability button — also the helper hand's siren demo (FR12), so one
-   * code path presses it whoever pressed. Each cast sounds and shows itself
-   * through the events below; the siren event's second job is answering the
-   * pup (FR7), while with no pup waiting it is exactly today's free-play
-   * siren. The cast is the active vehicle's, so only the police car's press
-   * can be an answer — the vehicle gate lives in the fleet itself.
-   */
-  function pressAbility(): void {
-    const events = fleet.requestAbility();
-    if (events.length === 0) {
-      return;
-    }
-    audio.playAbility(events);
-    // The jingle is the key that arms serve: remember it until the kid
-    // morphs away or the order closes.
-    if (events.some((event) => event.kind === 'jingle')) {
-      serveGate.noteJingle();
-    }
-    for (const event of events) {
-      fxAudio.applyAbilityEvent(event, carPosition(), motor?.heading() ?? 0);
-    }
-    // Water on a live fire is the rescue, not just the trick: the press that
-    // sprays is also the press that counts a burst off the fire.
-    if (
-      events.some((event) => event.kind === 'spray') &&
-      mission.isHoseReady(distanceToFire(carPosition()))
-    ) {
-      mission.spray();
-    }
-  }
-
-  /**
-   * The garbage sweep the FX seam hands back to after the gulp burst (FR4):
-   * a nearby cluster goes through `absorb` with no second gulp, because the
-   * truck's cast already sounded the one gulp for the group.
-   */
-  function sweepGulpCluster(): void {
-    if (world.litter.length > 0) {
-      absorb(parkPickup.sweep(carPosition(), world.litter), false);
-    }
-  }
-
-  /**
-   * The police car's siren answer (FR7), handed back to by the FX seam once
-   * it has thrown the flash that is the free-play siren it has always been.
-   * If the town is waiting on a drawn pup, the press is also the answer —
-   * it latches once, blooms the paw over the spot, and the yip says the
-   * puppy heard you.
-   */
-  function onSirenCast(): void {
-    if (!world.puppyPending || !puppy.siren()) {
-      return;
-    }
-    world.puppyPending = false;
-    hud.setPolicePulse(false);
-    const spot = world.puppySpot;
-    if (spot !== undefined) {
-      pawMarker.place(spot.position);
-    }
-    pawMarker.show();
-    audio.play('bark');
+    missionWiring.missions.tick(delta);
   }
 
   /**
@@ -1313,7 +684,7 @@ export function createGame(deps: GameDeps): Game {
    * when armed). The first claim wins; later missions never see that aim.
    */
   async function answerMissions(aim: Vec2, context?: MissionTapContext): Promise<void> {
-    await missions.tap(aim, context);
+    await missionWiring.missions.tap(aim, context);
   }
 
   /**
@@ -1327,7 +698,7 @@ export function createGame(deps: GameDeps): Game {
     // Whichever mission is still waiting on the kid is what the hand points
     // at; `missionFocus` is the registry's resolver, so this is the one
     // four-mission answer (FR12) — the siren marker included.
-    const focus = missions.focus(carPosition);
+    const focus = missionWiring.missions.focus(carPosition);
     // The hand is ticked even when the town is quiet, with nothing to point at:
     // between missions its patience resets, so a new one always gets the full
     // ten seconds rather than inheriting a count from an empty street.
@@ -1353,7 +724,7 @@ export function createGame(deps: GameDeps): Game {
 
     // A trace, and the demo tap it announced, belong only to a mission that
     // still needs the kid; when the town goes quiet, both are dropped.
-    if (!missions.isBusy()) {
+    if (!missionWiring.missions.isBusy()) {
       helperTrace.hide();
       pendingDemo = undefined;
     }
@@ -1374,7 +745,7 @@ export function createGame(deps: GameDeps): Game {
         return;
       }
     }
-    pressAbility();
+    missionWiring.pressAbility();
   }
 
   /**
@@ -1518,7 +889,7 @@ export function createGame(deps: GameDeps): Game {
    */
   function tickMissions(delta: number, carPosition: Vec2): void {
     missionsTick(delta, carPosition);
-    tickPacers(delta);
+    missionWiring.tickPacers(delta);
     tickHelperHand(delta, carPosition);
   }
 
@@ -1541,8 +912,8 @@ export function createGame(deps: GameDeps): Game {
     ring.update(deltaSeconds);
     fx.update(deltaSeconds);
     pondDucks?.update(deltaSeconds);
-    fire.update(deltaSeconds);
-    orderMarker.update(deltaSeconds);
+    missionWiring.fire.update(deltaSeconds);
+    missionWiring.orderMarker.update(deltaSeconds);
     helperTrace.update(deltaSeconds);
     sun.update(deltaSeconds, camera.facing);
     // The fleet ticks its own clock. A burst that is never updated never ends,
@@ -1588,7 +959,7 @@ export function createGame(deps: GameDeps): Game {
     // offered by itself, and a child who asked has to be able to hear that the
     // ask is what they heard.
     audio.ding();
-    rotation.callNow();
+    missionWiring.rotation.callNow();
   }
 
   /** The car's live position, for the input router at the edge. */
@@ -1621,7 +992,7 @@ export function createGame(deps: GameDeps): Game {
     noteActivity,
     selectVehicle,
     callErrandNow,
-    pressAbility,
+    pressAbility: missionWiring.pressAbility,
     carPosition: carAt,
     activeVehicle,
     setHelperEnabled,
@@ -1630,18 +1001,18 @@ export function createGame(deps: GameDeps): Game {
     // They are what lets `game.test.ts` pin each rule in isolation instead of
     // re-deriving it from a whole frame (AC3).
     missionsTick,
-    tickPacers,
-    absorb,
-    distanceToFire,
+    tickPacers: missionWiring.tickPacers,
+    absorb: missionWiring.absorb,
+    distanceToFire: missionWiring.distanceToFire,
     tickHelperHand,
-    startPark,
-    startPuppy,
-    lightFire,
-    lightOrder,
-    activate,
+    startPark: missionWiring.startPark,
+    startPuppy: missionWiring.startPuppy,
+    lightFire: missionWiring.lightFire,
+    lightOrder: missionWiring.lightOrder,
+    activate: missionWiring.activate,
     swapVehicle: vehicleRequests.swapVehicle,
-    headToGarbageTruck,
-    serveArmedNow,
-    deliverPuppy,
+    headToGarbageTruck: missionWiring.headToGarbageTruck,
+    serveArmedNow: missionWiring.serveArmedNow,
+    deliverPuppy: missionWiring.deliverPuppy,
   };
 }
