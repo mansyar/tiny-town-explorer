@@ -21,7 +21,7 @@ coverage gate 80%.
 | Phase | Title | Status |
 |-------|-------|--------|
 | 1 | Preferences store & boot sync | completed |
-| 2 | Panel calm toggle & writer reconciliation | pending |
+| 2 | Panel calm toggle & writer reconciliation | completed |
 | 3 | Calm damping in FX & camera | pending |
 | 4 | Integrated verification & audits | pending |
 
@@ -30,9 +30,9 @@ coverage gate 80%.
 | P1.T1 | Versioned store module (no UI) | 1 | completed |
 | P1.T2 | Store tests: round-trip & failure fallbacks | 1 | completed |
 | P1.T3 | Boot sync of saved sound/helper to all surfaces | 1 | completed |
-| P2.T1 | Icons-only calm toggle in parent panel | 2 | pending |
-| P2.T2 | All writers persist + sync through the store | 2 | pending |
-| P2.T3 | Panel/HUD sync tests | 2 | pending |
+| P2.T1 | Icons-only calm toggle in parent panel | 2 | completed |
+| P2.T2 | All writers persist + sync through the store | 2 | completed |
+| P2.T3 | Panel/HUD sync tests | 2 | completed |
 | P3.T1 | Plumb calm state to coordinator | 3 | pending |
 | P3.T2 | Damp FX: flashes, confetti, splashes, sparkles | 3 | pending |
 | P3.T3 | Damp camera follow/shake & celebration motion | 3 | pending |
@@ -91,7 +91,8 @@ coverage gate 80%.
 - **Verification:** full gate; tests prove any writer flip updates store + panel +
   HUD + audio/helper and survives reload semantics (AC-3); calm-default tests prove
   the FR-4 rule (AC-4); panel DOM evidence shows icons-only third toggle (AC-6).
-- **Status:** pending
+- **Status:** completed — gate green 2026-12-10 (973 tests). `vehicleHud.ts` needed
+  no change: its `setMuted` sync seam already existed from Phase 1's touch scope.
 
 ### Tasks
 

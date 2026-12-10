@@ -144,6 +144,15 @@ describe('parent preferences: saved values win', () => {
     expect(store(storage, false).preferences().calm).toBe(false);
   });
 
+  it('reports no saved calm choice until a parent makes one', () => {
+    const prefs = store(fakeStorage(), true);
+    expect(prefs.savedCalm()).toBeNull();
+    prefs.update({ sfx: false });
+    expect(prefs.savedCalm()).toBeNull();
+    prefs.update({ calm: false });
+    expect(prefs.savedCalm()).toBe(false);
+  });
+
   it('keeps working in memory with no storage at all', () => {
     const prefs = store(null, true);
     expect(prefs.preferences()).toEqual({ sfx: true, helper: true, calm: true });

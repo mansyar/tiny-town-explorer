@@ -7,7 +7,7 @@
  * from `--hold`, which the caller sets from `HoldGate.progress()`.
  *
  * Icons only, no words. `aria-label` names each control for assistive tech, but
- * a pre-reader sees a speaker, a hand and a cross.
+ * a pre-reader sees a speaker, a hand, gentle waves and a cross.
  */
 
 import type { PanelToggleId } from './parentPanelTypes';
@@ -21,6 +21,15 @@ const TOGGLE_ICONS: Readonly<Record<PanelToggleId, string>> = {
   // A hand pointing, which is what the helper does.
   helper:
     '<path d="M9.4 11V4.6a1.6 1.6 0 0 1 3.2 0V10h1.2V6.8a1.5 1.5 0 0 1 3 0V11h1V8.6a1.5 1.5 0 0 1 3 0v5.6c0 3.2-2.2 5.4-5.4 5.4h-2.2c-2 0-3-1-4-2.6l-2.6-4.4a1.6 1.6 0 0 1 2.8-1.6z"/>',
+  // Gentle waves: motion turned down, not gone.
+  calm: '<path d="M3 9.5c2.5-2 5-2 7.5 0s5 2 7.5 0M3 15c2.5-2 5-2 7.5 0s5 2 7.5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+};
+
+/** Assistive-tech names for the controls. Aria only — never painted. */
+const TOGGLE_LABELS: Readonly<Record<PanelToggleId, string>> = {
+  sfx: 'sound on or off',
+  helper: 'helper hand on or off',
+  calm: 'calm motion on or off',
 };
 
 const GEAR_ICON =
@@ -79,14 +88,11 @@ export function createParentPanel(options: ParentPanelOptions): ParentPanel {
   root.append(overlay);
 
   const toggles = new Map<PanelToggleId, HTMLButtonElement>();
-  for (const id of ['sfx', 'helper'] as const) {
+  for (const id of ['sfx', 'helper', 'calm'] as const) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `panel-toggle panel-toggle--${id}`;
-    button.setAttribute(
-      'aria-label',
-      id === 'sfx' ? 'sound on or off' : 'helper hand on or off',
-    );
+    button.setAttribute('aria-label', TOGGLE_LABELS[id]);
     button.append(icon(TOGGLE_ICONS[id]));
     button.addEventListener('click', () => {
       const on = button.classList.contains('is-off');

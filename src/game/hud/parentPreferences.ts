@@ -122,6 +122,11 @@ export interface ParentPreferenceStore {
   /** The settled preferences: what every surface should now paint and apply. */
   preferences(): ResolvedParentPreferences;
   /**
+   * The parent's own saved calm choice, or `null` while none exists. While it
+   * is `null` the settled calm tracks the OS live; the first save ends that.
+   */
+  savedCalm(): boolean | null;
+  /**
    * Merges a writer's change, persists it, and returns the settled result.
    * A refused write still applies in memory for this session.
    */
@@ -147,6 +152,7 @@ export function createParentPreferenceStore(
 
   return {
     preferences: settled,
+    savedCalm: () => stored.calm,
     update: (patch) => {
       stored = { ...stored, ...patch };
       saveParentPreferences(storage, stored);

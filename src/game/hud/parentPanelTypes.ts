@@ -5,4 +5,4 @@
  * without importing each other's DOM code.
  */
 
-export type PanelToggleId = 'helper' | 'sfx';
+export type PanelToggleId = 'helper' | 'sfx' | 'calm';

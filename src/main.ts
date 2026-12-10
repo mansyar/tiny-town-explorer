@@ -191,24 +191,47 @@ async function main(): Promise<void> {
   // The parent settings, and the only way in: a three-second hold on the gear.
   const gate = createHoldGate();
   const panel = createParentPanel({
+    // Every writer goes through the one store (FR-3): the panel has already
+    // painted its own flip, so each branch persists the choice and pushes the
+    // settled state to the surfaces that did not flip.
     onToggle: (id, on) => {
       if (id === 'sfx') {
-        audio.setMuted(!on);
-        hud?.setMuted(!on);
+        const settled = preferences.update({ sfx: on });
+        audio.setMuted(!settled.sfx);
+        hud?.setMuted(!settled.sfx);
         return;
       }
-      game.setHelperEnabled(on);
+      if (id === 'helper') {
+        preferences.update({ helper: on });
+        game.setHelperEnabled(on);
+        return;
+      }
+      // A calm flip is the first saved calm choice: from here on the saved
+      // answer outranks the OS setting (FR-4).
+      preferences.update({ calm: on });
     },
   });
   // The panel is created at its default painting (everything on), so a saved
   // choice has to be painted in before a parent ever opens it.
   panel.setToggle('sfx', savedPreferences.sfx);
   panel.setToggle('helper', savedPreferences.helper);
+  panel.setToggle('calm', savedPreferences.calm);
   document.body.append(panel.element);
   panel.element.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
     gate.press();
   });
+  // While no calm choice is saved, the OS reduced-motion setting governs —
+  // including changing under us — so follow it live until a parent chooses
+  // otherwise; after the first save the stored answer stands (FR-4).
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  reducedMotion.addEventListener('change', () => {
+    if (preferences.savedCalm() !== null) {
+      return;
+    }
+    panel.setToggle('calm', preferences.preferences().calm);
+  });
+
   // Any way the press can end counts as letting go: lifting, the system
   // cancelling it, or the finger sliding off the gear.
   for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
@@ -306,7 +329,14 @@ async function main(): Promise<void> {
         void game.selectVehicle(id);
       },
       onAbility: () => game.pressAbility(),
-      onMute: (muted) => audio.setMuted(muted),
+      // The HUD speaker is a writer too (FR-3): it has painted its own flip,
+      // so persist through the store, drive the audio engine and repaint the
+      // panel's sound toggle to match.
+      onMute: (muted) => {
+        const settled = preferences.update({ sfx: !muted });
+        audio.setMuted(!settled.sfx);
+        panel.setToggle('sfx', settled.sfx);
+      },
       onErrand: () => game.callErrandNow(),
     });
     hud = hudControls;
