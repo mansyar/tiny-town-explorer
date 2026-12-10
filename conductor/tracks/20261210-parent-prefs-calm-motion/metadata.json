@@ -24,7 +24,7 @@
   "checkpoint_sha": null,
   "checkpoint_branch": null,
   "review_rounds": 0,
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/tiny-town-explorer/pull/17",
   "revert_pr_url": null,
   "archived_at": null
 }
