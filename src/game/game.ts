@@ -2,6 +2,7 @@ import { createModelLibrary } from './assets/modelLibrary';
 import type { SampledSound } from './audio/audioEngine';
 import { collectObstacles } from './collision/collision';
 import { createAbilityFx } from './feedback/abilityFx';
+import { createFxAudioWiring } from './feedback/fxAudioWiring';
 import { createPondWatcher } from './feedback/pondSplash';
 import { createTargetRing } from './feedback/targetRing';
 import { createFireFx } from './mission/fireFx';
@@ -16,10 +17,7 @@ import { createHelperHand } from './mission/helperHand';
 import { createHelperTrace } from './mission/helperTrace';
 import { createIceCreamMission, ORDER_CONE } from './mission/iceCreamMission';
 import { createIceCreamPacer } from './mission/iceCreamPacer';
-import {
-  createCelebration,
-  type MissionCelebrationDeps,
-} from './mission/missionCelebration';
+import { createCelebration } from './mission/missionCelebration';
 import { missionFocus } from './mission/missionFocus';
 import {
   markerArmed,
@@ -68,7 +66,6 @@ import {
   type VehicleRequestMode,
 } from './vehicle/vehicleRequests';
 import {
-  type AbilityEvent,
   createVehicleSystem,
   VEHICLE_IDS,
   type VehicleId,
@@ -372,25 +369,25 @@ export function createGame(deps: GameDeps): Game {
   scene.add(sun.object);
 
   /**
-   * One celebration per mission (FR3): recipes run through the shared module
-   * so every completion is confetti/sun/cheer exactly as today, plus the
-   * unified sparkle (FR4) — one extra burst at the same site, right after the
-   * recipe's cheer, so the reward is never sound-only. The module's latch
-   * makes it once per completion; rearms happen at each mission's start.
+   * Sound-and-visual pairings, wired behind one seam: the celebration
+   * hookups every mission completion runs through (FR3), the bonk chime at
+   * its counting edge, the ability bursts and the morph/pond puffs. The
+   * seam owns the pairings and the bonk count; the coordinator hands it the
+   * feedback objects it already owns plus the two mission answers a cast
+   * carries — the garbage sweep and the siren's puppy answer — which stay
+   * here with the missions that own them.
    */
-  const celebrationDeps: MissionCelebrationDeps = {
-    play: (what, at) => {
-      if (what === 'sun') sun.show(at);
-      else if (what === 'cheer') audio.play('cheer');
-      else if (what === 'drop') audio.play('drop');
-      else fx.burst(what, at, 0);
-    },
-    sparkle: (at) => fx.burst('sparkle', at, 0),
-  };
-  const fireCelebration = createCelebration('fire', celebrationDeps);
-  const orderCelebration = createCelebration('iceCream', celebrationDeps);
-  const parkCelebration = createCelebration('park', celebrationDeps);
-  const puppyCelebration = createCelebration('puppy', celebrationDeps);
+  const fxAudio = createFxAudioWiring({
+    fx,
+    audio,
+    sun,
+    onGulpSweep: sweepGulpCluster,
+    onSirenCast,
+  });
+  const fireCelebration = createCelebration('fire', fxAudio.celebrationDeps);
+  const orderCelebration = createCelebration('iceCream', fxAudio.celebrationDeps);
+  const parkCelebration = createCelebration('park', fxAudio.celebrationDeps);
+  const puppyCelebration = createCelebration('puppy', fxAudio.celebrationDeps);
 
   // The second mission: a house that wants ice cream. The pacer decides when
   // and where, the state machine owns the delivery, the marker shows the order,
@@ -463,9 +460,6 @@ export function createGame(deps: GameDeps): Game {
   let library: GameWorld['library'];
 
   let abilityBusy = false;
-  // Bonks are counted here, not at the edge: the engine chime belongs to the
-  // car's frame, which is the controller's.
-  let bonks = 0;
   // The tap router is wired the moment the motor exists, which is the same edge
   // `main.ts` used to build it on; `ready` waits for the car model as well.
   // `driven` has to reject as well as resolve: the edge awaits it first, so a
@@ -756,8 +750,7 @@ export function createGame(deps: GameDeps): Game {
       if (mode !== 'direct') {
         activate(id);
       }
-      fx.burst('poof', motor?.position ?? spawn, motor?.heading() ?? 0);
-      audio.play('poof');
+      fxAudio.morphPuff(motor?.position ?? spawn, motor?.heading() ?? 0);
       return true;
     } catch {
       restoreVehicleActor(
@@ -1213,7 +1206,7 @@ export function createGame(deps: GameDeps): Game {
       serveGate.noteJingle();
     }
     for (const event of events) {
-      applyAbilityEvent(event);
+      fxAudio.applyAbilityEvent(event, carPosition(), motor?.heading() ?? 0);
     }
     // Water on a live fire is the rescue, not just the trick: the press that
     // sprays is also the press that counts a burst off the fire.
@@ -1226,41 +1219,24 @@ export function createGame(deps: GameDeps): Game {
   }
 
   /**
-   * One cast event, seen and heard: the bursts every vehicle has always had,
-   * the garbage truck's sweep (FR4), and the siren's second job (FR7).
+   * The garbage sweep the FX seam hands back to after the gulp burst (FR4):
+   * a nearby cluster goes through `absorb` with no second gulp, because the
+   * truck's cast already sounded the one gulp for the group.
    */
-  function applyAbilityEvent(event: AbilityEvent): void {
-    switch (event.kind) {
-      case 'spray':
-      case 'cones':
-        fx.burst(event.kind, carPosition(), motor?.heading() ?? 0);
-        break;
-      case 'gulp':
-        fx.burst('gulp', carPosition(), motor?.heading() ?? 0);
-        // FR4: the same press also sweeps a nearby cluster — the cast's one
-        // gulp voices the group, each piece poofing on its own way out.
-        if (world.litter.length > 0) {
-          absorb(parkPickup.sweep(carPosition(), world.litter), false);
-        }
-        break;
-      case 'siren':
-        onSirenCast();
-        break;
-      default:
-        // The ice-cream jingle is heard rather than seen; its cones are
-        // their own event and burst above.
-        break;
+  function sweepGulpCluster(): void {
+    if (world.litter.length > 0) {
+      absorb(parkPickup.sweep(carPosition(), world.litter), false);
     }
   }
 
   /**
-   * The police car's siren (FR7): the flash is the free-play siren it has
-   * always been. If the town is waiting on a drawn pup, the press is also the
-   * answer — it latches once, blooms the paw over the spot, and the yip says
-   * the puppy heard you.
+   * The police car's siren answer (FR7), handed back to by the FX seam once
+   * it has thrown the flash that is the free-play siren it has always been.
+   * If the town is waiting on a drawn pup, the press is also the answer —
+   * it latches once, blooms the paw over the spot, and the yip says the
+   * puppy heard you.
    */
   function onSirenCast(): void {
-    fx.flash(carPosition());
     if (!world.puppyPending || !puppy.siren()) {
       return;
     }
@@ -1527,14 +1503,10 @@ export function createGame(deps: GameDeps): Game {
     camera.followSun(motor.position);
     // The engine note rides the speed: silent parked, chugging under way.
     audio.setEngine(motor.isDriving() ? fleet.engineRate(motor.speed()) : 0);
-    if (motor.bonkCount() > bonks) {
-      bonks = motor.bonkCount();
-      audio.play('bonk');
-    }
+    fxAudio.noteBonkCount(motor.bonkCount());
     tickMissions(delta, motor.position);
     if (world.pondWatcher?.note(motor.position)) {
-      fx.burst('poof', motor.position, motor.heading());
-      audio.sploosh();
+      fxAudio.pondSplash(motor.position, motor.heading());
     }
   }
 
