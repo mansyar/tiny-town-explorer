@@ -78,13 +78,13 @@
 - **Covers:** FR-3, NFR-4
 - **Touches:** `src/game/game.ts`, `src/game/town/townMounting.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P5.T1: Extract town mounting** — covers: FR-3
-  - [ ] **P5.T1.1:** Move mount slots, wanderer/pond/model-library mount order, and the one-object-two-places invariant
-  - [ ] **P5.T1.2:** Preserve failure paths (a mount failing before the car exists never reaches `signalDriven`)
-- [ ] **P5.T2: Rewire coordinator** — covers: FR-3
-  - [ ] **P5.T2.1:** Replace the closure blocks with seam calls; delete moved code
+- [x] **P5.T1: Extract town mounting** — covers: FR-3
+  - [x] **P5.T1.1:** Move mount slots, wanderer/pond/model-library mount order, and the one-object-two-places invariant
+  - [x] **P5.T1.2:** Preserve failure paths (a mount failing before the car exists never reaches `signalDriven`)
+- [x] **P5.T2: Rewire coordinator** — covers: FR-3
+  - [x] **P5.T2.1:** Replace the closure blocks with seam calls; delete moved code
 
 ## Phase 6: Coordinator Slimming & Final Proof
 
