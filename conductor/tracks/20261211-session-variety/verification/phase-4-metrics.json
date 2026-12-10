@@ -1,0 +1,609 @@
+{
+  "label": "Session Variety Phase 4 (Integrated Verification & Evidence, AC-6) \u2014 two live spawn frames under pinned session seeds 42 and 20261211. Frames are LIVE captures from the Vite dev server in headless Chrome 158 (1500x1050, CDP). Wanderer/parked/dressing/duck metrics are recomputed headlessly from the same pure modules the game mounts (createTownGrid, planTown, createTrafficSystem, createPondDucks) because live poses are not exposed on window; the live frames were cross-checked against them (parked kinds, greenery, wanderer vehicles/creatures visible and different; probe mesh/triangle counts differ per seed).",
+  "branch": "feat/20261211-session-variety",
+  "base": "ed910a6 (Phases 1-3 verified; checkpoints 94e86e8, e2235e3, 5465ede)",
+  "auditBase": "f7d20ce",
+  "contactSheet": "phase-4-contact-sheet.png",
+  "sheetSize": [1224, 466],
+  "sheetBytes": 335670,
+  "seeds": [
+    {
+      "sessionSeed": 42,
+      "pinMethod": "Harness-only init script (Chrome DevTools Page.addScriptToEvaluateOnNewDocument) stubbed window.crypto.getRandomValues before any page script ran: a Uint32Array draw gets arr[0] = pin (remaining elements, if any, from the real RNG). Live page recorded exactly 1 getRandomValues call(s): [{'ctor': 'Uint32Array', 'length': 1}] \u2014 the single Uint32Array(1) draw of createSessionSeed(). window.__pinnedSeed read back as 42.",
+      "subSeeds": {
+        "wanderers_salt1": 862081050,
+        "parked_salt2": 2860932040,
+        "dressing_salt3": 404444327,
+        "ducks_salt4": 3195399946
+      },
+      "liveProbe": {
+        "meshes": 366,
+        "visibleMeshes": 296,
+        "frustumCulledFalse": 0,
+        "estimatedTriangles": 52630
+      },
+      "liveFrame": ".conductor/evidence/session-variety/seed-42-spawn.png",
+      "wandererInitialPlacements_headlessRecompute": [
+        {
+          "id": "traffic-0",
+          "kind": "parkedSedan",
+          "position": {
+            "x": 2.5,
+            "z": 0.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-1",
+          "kind": "parkedHatchback",
+          "position": {
+            "x": -4.5,
+            "z": -3.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-2",
+          "kind": "parkedVan",
+          "position": {
+            "x": 1.5,
+            "z": 4.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-3",
+          "kind": "parkedSuv",
+          "position": {
+            "x": 0.5,
+            "z": 4.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "creature-cat-0",
+          "kind": "cat",
+          "position": {
+            "x": -3.5,
+            "z": -4.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "creature-rabbit-0",
+          "kind": "rabbit",
+          "position": {
+            "x": -2.5,
+            "z": -4.5
+          },
+          "heading": 0
+        }
+      ],
+      "parkedKindsPerSpot_headlessRecompute": [
+        {
+          "spot": "parkedSuv-1",
+          "kind": "parkedSuv",
+          "url": "/src/assets/kits/car-kit/suv.glb",
+          "position": {
+            "x": -1.96,
+            "z": -2.5
+          },
+          "yaw": 0
+        },
+        {
+          "spot": "parkedSedan-1",
+          "kind": "parkedSedan",
+          "url": "/src/assets/kits/car-kit/sedan.glb",
+          "position": {
+            "x": -1.96,
+            "z": -0.5
+          },
+          "yaw": 3.1416
+        },
+        {
+          "spot": "parkedHatchback-1",
+          "kind": "parkedHatchback",
+          "url": "/src/assets/kits/car-kit/hatchback-sports.glb",
+          "position": {
+            "x": -0.5,
+            "z": 0.04
+          },
+          "yaw": 1.5708
+        },
+        {
+          "spot": "parkedHatchback-2",
+          "kind": "parkedSuv",
+          "url": "/src/assets/kits/car-kit/suv.glb",
+          "position": {
+            "x": 2.5,
+            "z": 0.96
+          },
+          "yaw": 1.5708
+        },
+        {
+          "spot": "parkedSedan-2",
+          "kind": "parkedVan",
+          "url": "/src/assets/kits/car-kit/van.glb",
+          "position": {
+            "x": 0.96,
+            "z": 2.5
+          },
+          "yaw": 3.1416
+        },
+        {
+          "spot": "parkedVan-1",
+          "kind": "parkedHatchback",
+          "url": "/src/assets/kits/car-kit/hatchback-sports.glb",
+          "position": {
+            "x": 4.04,
+            "z": 1.5
+          },
+          "yaw": 0
+        }
+      ],
+      "parkedKindMultiset_headlessRecompute": {
+        "parkedSuv": 2,
+        "parkedSedan": 1,
+        "parkedHatchback": 2,
+        "parkedVan": 1
+      },
+      "dressingSignature_headlessRecompute": [
+        {
+          "name": "greenery-planter-0",
+          "model": "planter.glb",
+          "url": "/src/assets/kits/city-kit-suburban/planter.glb",
+          "yawTurns": 3,
+          "position": {
+            "x": -3.2,
+            "z": -3.15
+          }
+        },
+        {
+          "name": "greenery-planter-1",
+          "model": "planter.glb",
+          "url": "/src/assets/kits/city-kit-suburban/planter.glb",
+          "yawTurns": 3,
+          "position": {
+            "x": -2.82,
+            "z": -3.15
+          }
+        },
+        {
+          "name": "greenery-pine-2",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 2,
+          "position": {
+            "x": 2.2,
+            "z": 2.2
+          }
+        },
+        {
+          "name": "greenery-pine-3",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": 2.8,
+            "z": 2.2
+          }
+        },
+        {
+          "name": "greenery-treeSmall-4",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 2,
+          "position": {
+            "x": 2.75,
+            "z": -3.25
+          }
+        },
+        {
+          "name": "greenery-treeSmall-5",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": 3.25,
+            "z": -4.2
+          }
+        },
+        {
+          "name": "greenery-pine-6",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 1,
+          "position": {
+            "x": 4.8,
+            "z": -2.75
+          }
+        },
+        {
+          "name": "greenery-treeSmall-7",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 1,
+          "position": {
+            "x": 1.2,
+            "z": -1.3
+          }
+        },
+        {
+          "name": "greenery-treeSmall-8",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": -3.2,
+            "z": 2.25
+          }
+        },
+        {
+          "name": "greenery-pine-9",
+          "model": "planter.glb",
+          "url": "/src/assets/kits/city-kit-suburban/planter.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": -1.75,
+            "z": 3.8
+          }
+        },
+        {
+          "name": "greenery-treeSmall-10",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 3,
+          "position": {
+            "x": -0.25,
+            "z": 1.75
+          }
+        }
+      ],
+      "duckSpots_headlessRecompute": [
+        {
+          "position": {
+            "x": 2.2614,
+            "y": 0,
+            "z": 2.4854
+          },
+          "facing": 0.524
+        },
+        {
+          "position": {
+            "x": 2.5712,
+            "y": 0,
+            "z": 2.2415
+          },
+          "facing": 3.4085
+        },
+        {
+          "position": {
+            "x": 2.5528,
+            "y": 0,
+            "z": 2.2834
+          },
+          "facing": 5.4136
+        }
+      ],
+      "hashes": {
+        "gridPayload": "59b88c2a955c99fc",
+        "maskedPlan": "ecc68cd2cc7798f7",
+        "fullPlan": "3e191564ba39726b",
+        "parkedKinds": "863b3c76ae87b071",
+        "greenerySig": "c7c7add99fc1b61d",
+        "wandererStarts": "d1c8ecdcc67325b4",
+        "duckSpots": "04e98d2850e5565f"
+      },
+      "placementCount": 199
+    },
+    {
+      "sessionSeed": 20261211,
+      "pinMethod": "Harness-only init script (Chrome DevTools Page.addScriptToEvaluateOnNewDocument) stubbed window.crypto.getRandomValues before any page script ran: a Uint32Array draw gets arr[0] = pin (remaining elements, if any, from the real RNG). Live page recorded exactly 1 getRandomValues call(s): [{'ctor': 'Uint32Array', 'length': 1}] \u2014 the single Uint32Array(1) draw of createSessionSeed(). window.__pinnedSeed read back as 20261211.",
+      "subSeeds": {
+        "wanderers_salt1": 539221632,
+        "parked_salt2": 797507406,
+        "dressing_salt3": 2255960142,
+        "ducks_salt4": 858348957
+      },
+      "liveProbe": {
+        "meshes": 365,
+        "visibleMeshes": 295,
+        "frustumCulledFalse": 0,
+        "estimatedTriangles": 52142
+      },
+      "liveFrame": ".conductor/evidence/session-variety/seed-20261211-spawn.png",
+      "wandererInitialPlacements_headlessRecompute": [
+        {
+          "id": "traffic-0",
+          "kind": "parkedSedan",
+          "position": {
+            "x": 0.5,
+            "z": -1.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-1",
+          "kind": "parkedHatchback",
+          "position": {
+            "x": 0.5,
+            "z": 4.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-2",
+          "kind": "parkedVan",
+          "position": {
+            "x": 0.5,
+            "z": 1.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "traffic-3",
+          "kind": "parkedSuv",
+          "position": {
+            "x": -4.5,
+            "z": -2.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "creature-cat-0",
+          "kind": "cat",
+          "position": {
+            "x": 4.5,
+            "z": 3.5
+          },
+          "heading": 0
+        },
+        {
+          "id": "creature-rabbit-0",
+          "kind": "rabbit",
+          "position": {
+            "x": -1.5,
+            "z": -1.5
+          },
+          "heading": 0
+        }
+      ],
+      "parkedKindsPerSpot_headlessRecompute": [
+        {
+          "spot": "parkedSuv-1",
+          "kind": "parkedSedan",
+          "url": "/src/assets/kits/car-kit/sedan.glb",
+          "position": {
+            "x": -1.96,
+            "z": -2.5
+          },
+          "yaw": 0
+        },
+        {
+          "spot": "parkedSedan-1",
+          "kind": "parkedVan",
+          "url": "/src/assets/kits/car-kit/van.glb",
+          "position": {
+            "x": -1.96,
+            "z": -0.5
+          },
+          "yaw": 3.1416
+        },
+        {
+          "spot": "parkedHatchback-1",
+          "kind": "parkedHatchback",
+          "url": "/src/assets/kits/car-kit/hatchback-sports.glb",
+          "position": {
+            "x": -0.5,
+            "z": 0.04
+          },
+          "yaw": 1.5708
+        },
+        {
+          "spot": "parkedHatchback-2",
+          "kind": "parkedSuv",
+          "url": "/src/assets/kits/car-kit/suv.glb",
+          "position": {
+            "x": 2.5,
+            "z": 0.96
+          },
+          "yaw": 1.5708
+        },
+        {
+          "spot": "parkedSedan-2",
+          "kind": "parkedVan",
+          "url": "/src/assets/kits/car-kit/van.glb",
+          "position": {
+            "x": 0.96,
+            "z": 2.5
+          },
+          "yaw": 3.1416
+        },
+        {
+          "spot": "parkedVan-1",
+          "kind": "parkedVan",
+          "url": "/src/assets/kits/car-kit/van.glb",
+          "position": {
+            "x": 4.04,
+            "z": 1.5
+          },
+          "yaw": 0
+        }
+      ],
+      "parkedKindMultiset_headlessRecompute": {
+        "parkedSedan": 1,
+        "parkedVan": 3,
+        "parkedHatchback": 1,
+        "parkedSuv": 1
+      },
+      "dressingSignature_headlessRecompute": [
+        {
+          "name": "greenery-planter-0",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 3,
+          "position": {
+            "x": -3.2,
+            "z": -3.15
+          }
+        },
+        {
+          "name": "greenery-planter-1",
+          "model": "planter.glb",
+          "url": "/src/assets/kits/city-kit-suburban/planter.glb",
+          "yawTurns": 1,
+          "position": {
+            "x": -2.82,
+            "z": -3.15
+          }
+        },
+        {
+          "name": "greenery-pine-2",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 1,
+          "position": {
+            "x": 2.2,
+            "z": 2.2
+          }
+        },
+        {
+          "name": "greenery-pine-3",
+          "model": "tree-pine.glb",
+          "url": "/src/assets/kits/toy-car-kit/tree-pine.glb",
+          "yawTurns": 1,
+          "position": {
+            "x": 2.8,
+            "z": 2.2
+          }
+        },
+        {
+          "name": "greenery-treeSmall-4",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": 2.75,
+            "z": -3.25
+          }
+        },
+        {
+          "name": "greenery-treeSmall-5",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 2,
+          "position": {
+            "x": 3.25,
+            "z": -4.2
+          }
+        },
+        {
+          "name": "greenery-pine-6",
+          "model": "planter.glb",
+          "url": "/src/assets/kits/city-kit-suburban/planter.glb",
+          "yawTurns": 3,
+          "position": {
+            "x": 4.8,
+            "z": -2.75
+          }
+        },
+        {
+          "name": "greenery-treeSmall-7",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 2,
+          "position": {
+            "x": 1.2,
+            "z": -1.3
+          }
+        },
+        {
+          "name": "greenery-treeSmall-8",
+          "model": "tree-small.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-small.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": -3.2,
+            "z": 2.25
+          }
+        },
+        {
+          "name": "greenery-pine-9",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 2,
+          "position": {
+            "x": -1.75,
+            "z": 3.8
+          }
+        },
+        {
+          "name": "greenery-treeSmall-10",
+          "model": "tree-large.glb",
+          "url": "/src/assets/kits/city-kit-suburban/tree-large.glb",
+          "yawTurns": 0,
+          "position": {
+            "x": -0.25,
+            "z": 1.75
+          }
+        }
+      ],
+      "duckSpots_headlessRecompute": [
+        {
+          "position": {
+            "x": 2.6804,
+            "y": 0,
+            "z": 2.7475
+          },
+          "facing": 2.4634
+        },
+        {
+          "position": {
+            "x": 2.4261,
+            "y": 0,
+            "z": 2.2281
+          },
+          "facing": 5.5748
+        },
+        {
+          "position": {
+            "x": 2.2728,
+            "y": 0,
+            "z": 2.3735
+          },
+          "facing": 3.9189
+        }
+      ],
+      "hashes": {
+        "gridPayload": "59b88c2a955c99fc",
+        "maskedPlan": "ecc68cd2cc7798f7",
+        "fullPlan": "3515a2523e8042da",
+        "parkedKinds": "e4456d58034caac7",
+        "greenerySig": "79d610b08a4edb35",
+        "wandererStarts": "a3dd7db59241c93b",
+        "duckSpots": "cc6ccd65b7a767ff"
+      },
+      "placementCount": 199
+    }
+  ],
+  "sameTownProof": {
+    "gridPayloadHash_sha256first16": "59b88c2a955c99fc",
+    "maskedPlanHash_sha256first16": "ecc68cd2cc7798f7",
+    "gridPayloadEqualAcrossSeeds": true,
+    "maskedPlanEqualAcrossSeeds": true,
+    "meaning": "gridPayload covers size/tileSize/tiles/houses/props/parkTiles/hidingSpots/parkSlots/spawnPoints/bounds from createTownGrid() (seed-independent). maskedPlan is the full planTown placement list with only the seeded surfaces masked out (parked-kind URLs replaced, greenery model/yaw replaced) \u2014 identical across seeds proves every house, road, spot, yaw, fit and seat is byte-identical; only the four salted surfaces differ (per-seed hash diffs below).",
+    "perSeedDifferingHashes": {
+      "fullPlan": ["3e191564ba39726b", "3515a2523e8042da"],
+      "parkedKinds": ["863b3c76ae87b071", "e4456d58034caac7"],
+      "greenerySig": ["c7c7add99fc1b61d", "79d610b08a4edb35"],
+      "wandererStarts": ["d1c8ecdcc67325b4", "a3dd7db59241c93b"],
+      "duckSpots": ["04e98d2850e5565f", "cc6ccd65b7a767ff"]
+    }
+  },
+  "hashMethod": "sha256(JSON.stringify(value)).hex.slice(0,16) over the recorded arrays/payloads",
+  "honestLimits": [
+    "Live frames are spawn-view only: the pond (and its ducks) is off-frame in the boot framing, so duck differences are evidenced by the headless recompute + units (phase-3.md), not by these tiles.",
+    "Wanderers move during the settle wait (mount-stable polling, ~45s per seed in headless SwiftShader), so live-frame vehicle/creature positions are mid-route, not the initial placements listed here; initial placements are the headless recompute.",
+    "Headless-Chrome software rendering (SwiftShader) \u2014 frame timing/animation phase between the two captures is not synchronised; static seeded surfaces (parked, greenery) are the apples-to-apples comparison."
+  ]
+}
