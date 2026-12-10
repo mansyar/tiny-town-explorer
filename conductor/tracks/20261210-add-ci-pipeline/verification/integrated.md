@@ -35,3 +35,7 @@ than re-run.
 - NFR-1 (<10 min): local full gate ~17 s warm; live CI duration pending
   first run. NFR-2: no secrets, `permissions: contents: read`. NFR-3: no
   `src/` changes.
+- Post-review note (2026-12-10): per owner Fidelity First directive the
+  budget row above is superseded — `check:budgets` is now report-only
+  (always exits 0). Static/unit layers unchanged. See
+  `verification/report-only-directive.md`.

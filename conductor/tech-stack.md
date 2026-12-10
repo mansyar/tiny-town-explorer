@@ -449,11 +449,11 @@ errand.
   `pnpm install --frozen-lockfile`, then the local gate in order —
   `pnpm check` → `pnpm typecheck` → `pnpm test:coverage` → `pnpm build` →
   `pnpm check:budgets`. No secrets; coverage summary lands in the job log.
-- **Build budgets** (`scripts/check-budgets.mjs`, run locally via
-  `pnpm check:budgets` after a build): dist total, precache entries, and
-  precache KiB, initialized from the measured `main` build with ≤10%
-  headroom (dist 4600 KiB, entries 53, precache 4600 KiB). Tighten when a
-  build comes in well under.
+- **Build-size report** (`scripts/check-budgets.mjs`, run locally via
+  `pnpm check:budgets` after a build): prints dist total, precache entries,
+  and precache KiB. Report-only since 2026-12-10 (Fidelity First directive):
+  no thresholds, always exits 0, never gates CI. Reference figures from the
+  measured `main` build are recorded in the script header.
 
 ## Assets
 - **Kenney CC0:** Toy Car Kit (the slice's stand-in box truck; its track

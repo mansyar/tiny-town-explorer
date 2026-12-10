@@ -124,3 +124,13 @@ spec/product/guideline change was needed post-review.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PASS WITH FINDINGS | 0 | 0 | 0 | 2 | 0 |
 | 1 (fix) | PASS | 0 | 0 | 0 | 0 | 2 |
+
+## Post-review directive (2026-12-10)
+
+Owner directive via control tower (Fidelity First): budgets are reports,
+not gates. FR-3/AC-3 gating wording withdrawn in `spec.md`;
+`scripts/check-budgets.mjs` rewritten report-only (always exits 0); CI
+budget step renamed "Report build budgets". The `PASS` verdict stands for
+the remaining scope (CI gate steps unchanged); F-2's gating-branch probes
+are superseded by the report-only probes in
+`verification/report-only-directive.md`. See plan Deviation note.
