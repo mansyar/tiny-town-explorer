@@ -1,0 +1,30 @@
+{
+  "track_id": "20261210-parent-prefs-calm-motion",
+  "title": "Parent Preferences & Calm-Motion Mode",
+  "type": "feature",
+  "priority": "high",
+  "status": "in_progress",
+  "doc_sync": "pending",
+  "created_at": "2026-12-10",
+  "updated_at": "2026-12-10",
+  "started_at": null,
+  "completed_at": null,
+  "branch": "feat/20261210-parent-prefs-calm-motion",
+  "base_branch": "main",
+  "base_sha": "bf2fe9f110ff4bd704a94fc9ba635ae47d5f88a1",
+  "depends_on": [],
+  "description": "Persist parent sound/helper preferences across sessions in one versioned on-device store, reconcile every mute writer (parent panel + vehicle HUD) through it, and add a calm-motion mode (icons-only parent toggle, OS reduced-motion first-run default) that gently damps flashes, confetti, splashes, camera and celebration motion without changing timing or gameplay. Zero visible text preserved.",
+  "roadmap_items": ["RM-3", "RM-4"],
+  "progress": {
+    "total_phases": 4,
+    "completed_phases": 4,
+    "total_tasks": 12,
+    "completed_tasks": 12
+  },
+  "checkpoint_sha": null,
+  "checkpoint_branch": null,
+  "review_rounds": 0,
+  "pr_url": "https://github.com/mansyar/tiny-town-explorer/pull/17",
+  "revert_pr_url": null,
+  "archived_at": null
+}

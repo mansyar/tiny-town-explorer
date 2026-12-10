@@ -14,6 +14,10 @@ import {
   shouldShowHint,
 } from './game/hud/installHint';
 import { createParentPanel } from './game/hud/parentPanel';
+import {
+  createParentPreferenceStore,
+  type PreferenceStorage,
+} from './game/hud/parentPreferences';
 import { createVehicleHud, type VehicleHud } from './game/hud/vehicleHud';
 import { createInputRouter, ndcFromPoint } from './game/input/inputRouter';
 import { calmGapOverride } from './game/mission/devCalmGap';
@@ -106,6 +110,28 @@ async function main(): Promise<void> {
   // makes any of it audible.
   const audio = createAudioEngine();
 
+  // The parent preferences, loaded once at boot: sound, helper hand and calm
+  // motion live in one versioned on-device record, and this store is the only
+  // writer (FR-1). Reaching `localStorage` itself can throw in locked-down
+  // webviews, so the store is built over whatever this page can offer — an
+  // absent or refusing storage simply means the session runs on defaults in
+  // memory, exactly like the install hint's session storage below.
+  let preferenceStorage: PreferenceStorage | null = null;
+  try {
+    preferenceStorage = window.localStorage;
+  } catch {
+    preferenceStorage = null;
+  }
+  const preferences = createParentPreferenceStore({
+    storage: preferenceStorage,
+    prefersReducedMotion: () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+  const savedPreferences = preferences.preferences();
+  // Saved sound applies before the first gesture unlocks anything: the engine
+  // remembers the mute and births silent when it is locked.
+  audio.setMuted(!savedPreferences.sfx);
+
   // The overlay sits on top of the canvas while loading, so the first gesture
   // a child makes belongs to the overlay rather than the world. Unlock from the
   // first pointerdown anywhere in the page, and only the first one, so that tap
@@ -158,24 +184,64 @@ async function main(): Promise<void> {
     grid,
     calmGap,
   });
+  // The saved helper choice is boot state like any other: the input router
+  // starts enabled, so a returning family starts with the hand they chose.
+  game.setHelperEnabled(savedPreferences.helper);
 
   // The parent settings, and the only way in: a three-second hold on the gear.
   const gate = createHoldGate();
+  // The calm fan-out, filled in once the panel exists: one call pushes the
+  // effective calm state to the game, the camera rig and the panel painting.
+  let applyCalm: (calm: boolean) => void = () => {};
   const panel = createParentPanel({
+    // Every writer goes through the one store (FR-3): the panel has already
+    // painted its own flip, so each branch persists the choice and pushes the
+    // settled state to the surfaces that did not flip.
     onToggle: (id, on) => {
       if (id === 'sfx') {
-        audio.setMuted(!on);
-        hud?.setMuted(!on);
+        const settled = preferences.update({ sfx: on });
+        audio.setMuted(!settled.sfx);
+        hud?.setMuted(!settled.sfx);
         return;
       }
-      game.setHelperEnabled(on);
+      if (id === 'helper') {
+        preferences.update({ helper: on });
+        game.setHelperEnabled(on);
+        return;
+      }
+      // A calm flip is the first saved calm choice: from here on the saved
+      // answer outranks the OS setting (FR-4).
+      const settled = preferences.update({ calm: on });
+      applyCalm(settled.calm);
     },
   });
+  // The panel is created at its default painting (everything on), so a saved
+  // choice has to be painted in before a parent ever opens it.
+  panel.setToggle('sfx', savedPreferences.sfx);
+  panel.setToggle('helper', savedPreferences.helper);
+  panel.setToggle('calm', savedPreferences.calm);
   document.body.append(panel.element);
+  applyCalm = (calm) => {
+    game.setCalmEnabled(calm);
+    rig.setCalm(calm);
+    panel.setToggle('calm', calm);
+  };
+  applyCalm(savedPreferences.calm);
   panel.element.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
     gate.press();
   });
+  // While no calm choice is saved, the OS reduced-motion setting governs —
+  // including changing under us — so follow it live until a parent chooses
+  // otherwise; after the first save the stored answer stands (FR-4).
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  reducedMotion.addEventListener('change', () => {
+    if (preferences.savedCalm() !== null) {
+      return;
+    }
+    applyCalm(preferences.preferences().calm);
+  });
+
   // Any way the press can end counts as letting go: lifting, the system
   // cancelling it, or the finger sliding off the gear.
   for (const ending of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
@@ -273,7 +339,14 @@ async function main(): Promise<void> {
         void game.selectVehicle(id);
       },
       onAbility: () => game.pressAbility(),
-      onMute: (muted) => audio.setMuted(muted),
+      // The HUD speaker is a writer too (FR-3): it has painted its own flip,
+      // so persist through the store, drive the audio engine and repaint the
+      // panel's sound toggle to match.
+      onMute: (muted) => {
+        const settled = preferences.update({ sfx: !muted });
+        audio.setMuted(!settled.sfx);
+        panel.setToggle('sfx', settled.sfx);
+      },
       onErrand: () => game.callErrandNow(),
     });
     hud = hudControls;
@@ -286,6 +359,11 @@ async function main(): Promise<void> {
     // errand running before the HUD exists — the town would show a bell over
     // a busy town for the frame before `tickPacers` corrects it.
     hudControls.setErrandAvailable(!game.world.missions.isBusy());
+    // The speaker, likewise: the HUD is born unmuted and created after the
+    // panel and the audio engine, so its painted speaker is synced here too —
+    // the one creation-order hazard (FR-2) a saved mute would otherwise show
+    // as sound-on for the first frame a child could tap.
+    hudControls.setMuted(!savedPreferences.sfx);
   } catch (error) {
     // A failed initial load is a dead end by design, so clean up the things that
     // keep the page alive behind the retry icon: no ticking loop, no resize

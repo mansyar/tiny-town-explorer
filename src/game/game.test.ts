@@ -1,6 +1,7 @@
 import type { Group } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VEHICLE_MODELS } from './assets/modelRegistry';
+import { BURST_PLANS } from './feedback/abilityFx';
 import { createGame, type GameDeps } from './game';
 import { findPath } from './path/pathfinder';
 import { createTownGrid } from './town/townGrid';
@@ -633,6 +634,21 @@ describe('session rules: pickup, spawn and the mission frame (Phase 3)', () => {
 
     expect(game.world.park.snapshot().state).toBe('responding');
     expect(setActive).not.toHaveBeenCalled();
+  });
+
+  it('damps celebrations when calm is set through the seam (FR-5)', async () => {
+    const { game } = await booted();
+    const visibleBits = (): number =>
+      game.world.fx.object.children.filter(
+        (child) => child.visible && child.name !== 'sirenFlash',
+      ).length;
+    game.setCalmEnabled(true);
+    game.world.fx.burst('confetti', { x: 0, z: 0 }, 0);
+    const calmBits = visibleBits();
+    game.setCalmEnabled(false);
+    game.world.fx.burst('confetti', { x: 0, z: 0 }, 0);
+    expect(calmBits).toBeLessThan(visibleBits());
+    expect(visibleBits()).toBe(BURST_PLANS.confetti.count);
   });
 
   it('celebrates the park clean-up exactly once, at the last piece', async () => {

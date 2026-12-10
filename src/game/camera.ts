@@ -17,6 +17,13 @@ export const VIEW_HEIGHT = CAR_LENGTH / CAR_VIEW_SHARE;
 const FOLLOW_TIME_CONSTANT = 0.35;
 
 /**
+ * The same constant under calm motion: the follow eases over roughly two and
+ * a half times longer, so the world glides instead of catching up. Framing —
+ * distance, tilt, view height — is untouched; only the easing slows.
+ */
+export const CALM_FOLLOW_TIME_CONSTANT = 0.9;
+
+/**
  * Distance from the focus point to the camera. Orthographic framing ignores
  * it, but fog ranges and depth precision do not.
  */
@@ -39,6 +46,8 @@ export interface CameraRig {
   snapTo(point: Vec2): void;
   /** Advances the follow easing; `deltaSeconds` is the frame time. */
   update(deltaSeconds: number): void;
+  /** Calm motion: a gentler follow time constant, framing unchanged. */
+  setCalm(calm: boolean): void;
   /** Refits the frustum for a new viewport aspect ratio. */
   resize(aspect: number): void;
 }
@@ -56,6 +65,7 @@ export function createCameraRig(
   const camera = new OrthographicCamera(0, 0, 0, 0, 0.1, 200);
   const focus = new Vector3(initialFocus.x, 0, initialFocus.z);
   const target = new Vector3(initialFocus.x, 0, initialFocus.z);
+  let followTimeConstant = FOLLOW_TIME_CONSTANT;
 
   const place = (): void => {
     camera.position.copy(focus).addScaledVector(CAMERA_DIRECTION, CAMERA_DISTANCE);
@@ -80,8 +90,11 @@ export function createCameraRig(
       if (elapsed === 0) {
         return;
       }
-      focus.lerp(target, 1 - Math.exp(-elapsed / FOLLOW_TIME_CONSTANT));
+      focus.lerp(target, 1 - Math.exp(-elapsed / followTimeConstant));
       place();
+    },
+    setCalm(calm: boolean): void {
+      followTimeConstant = calm ? CALM_FOLLOW_TIME_CONSTANT : FOLLOW_TIME_CONSTANT;
     },
     resize(nextAspect: number): void {
       const safeAspect = Number.isFinite(nextAspect) && nextAspect > 0 ? nextAspect : 1;

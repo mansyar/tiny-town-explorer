@@ -1,6 +1,12 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { CAR_LENGTH, CAR_VIEW_SHARE, createCameraRig, VIEW_HEIGHT } from './camera';
+import {
+  CALM_FOLLOW_TIME_CONSTANT,
+  CAR_LENGTH,
+  CAR_VIEW_SHARE,
+  createCameraRig,
+  VIEW_HEIGHT,
+} from './camera';
 
 /** Longest screen edge wins: portrait and landscape must both frame the town. */
 const LANDSCAPE = 16 / 9;
@@ -140,6 +146,66 @@ describe('camera follow', () => {
     const rig = makeRig();
     rig.snapTo({ x: -2.5, z: 2.5 });
 
+    expect(rig.focus.x).toBeCloseTo(-2.5, 6);
+    expect(rig.focus.z).toBeCloseTo(2.5, 6);
+  });
+});
+
+describe('calm follow (FR-5)', () => {
+  it('glides toward the target instead of catching up', () => {
+    const lively = makeRig();
+    lively.setTarget({ x: 3, z: 0 });
+    const calm = makeRig();
+    calm.setCalm(true);
+    calm.setTarget({ x: 3, z: 0 });
+
+    advance(lively, 0.5);
+    advance(calm, 0.5);
+
+    expect(CALM_FOLLOW_TIME_CONSTANT).toBeGreaterThan(0.35);
+    expect(calm.focus.x).toBeGreaterThan(0);
+    expect(calm.focus.x).toBeLessThan(lively.focus.x);
+    // Still frame-rate independent under calm.
+    const oneStep = makeRig();
+    oneStep.setCalm(true);
+    oneStep.setTarget({ x: 3, z: 1 });
+    oneStep.update(0.2);
+    const twoSteps = makeRig();
+    twoSteps.setCalm(true);
+    twoSteps.setTarget({ x: 3, z: 1 });
+    twoSteps.update(0.1);
+    twoSteps.update(0.1);
+    expect(twoSteps.focus.x).toBeCloseTo(oneStep.focus.x, 4);
+  });
+
+  it('keeps the same framing and still lands on the target', () => {
+    const calm = makeRig();
+    const height = calm.camera.top - calm.camera.bottom;
+    calm.setCalm(true);
+    calm.setTarget({ x: 2, z: -1 });
+    advance(calm, 3);
+
+    expect(calm.camera.top - calm.camera.bottom).toBeCloseTo(height, 6);
+    expect(Math.hypot(2 - calm.focus.x, -1 - calm.focus.z)).toBeLessThan(0.2);
+    const projected = calm.focus.clone().project(calm.camera);
+    expect(projected.x).toBeCloseTo(0, 5);
+    expect(projected.y).toBeCloseTo(0, 5);
+  });
+
+  it('restores the lively follow when calm turns off, and snapTo stays instant', () => {
+    const rig = makeRig();
+    rig.setCalm(true);
+    rig.setCalm(false);
+    rig.setTarget({ x: 3, z: 0 });
+    advance(rig, 0.5);
+    // Same distance the lively rig covers in half a second.
+    const lively = makeRig();
+    lively.setTarget({ x: 3, z: 0 });
+    advance(lively, 0.5);
+    expect(rig.focus.x).toBeCloseTo(lively.focus.x, 6);
+
+    rig.setCalm(true);
+    rig.snapTo({ x: -2.5, z: 2.5 });
     expect(rig.focus.x).toBeCloseTo(-2.5, 6);
     expect(rig.focus.z).toBeCloseTo(2.5, 6);
   });

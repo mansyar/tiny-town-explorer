@@ -47,6 +47,19 @@ export const SIREN_COLORS = [0xff5f5f, 0x5f8cff] as const;
 /** Where a bit starts, in world units. About the height of a car's roof. */
 export const BIT_START_HEIGHT = 0.34;
 
+/**
+ * Calm-motion shares (FR-5): what fraction of the joyful version survives.
+ * Counts, outward speeds and heights are thrown gentler, and the fade peaks
+ * lower — but `BURST_SECONDS` and `FLASH_SECONDS` never move, so no schedule
+ * a child (or a mission) waits on changes; the same burst simply travels a
+ * shorter, softer arc in the same time.
+ */
+export const CALM_BURST_COUNT_SHARE = 0.45;
+export const CALM_BURST_SPEED_SHARE = 0.55;
+export const CALM_BURST_LIFT_SHARE = 0.6;
+export const CALM_BURST_OPACITY_SHARE = 0.55;
+export const CALM_FLASH_OPACITY_SHARE = 0.35;
+
 export interface BurstPlan {
   readonly count: number;
   readonly shape: 'cone' | 'drop' | 'star';
@@ -183,11 +196,11 @@ export interface BurstFrame {
  * @param elapsedSeconds Time since the throw; negative and over-long clamp.
  * @param size Multiplier on the bit's starting size, from the burst's plan.
  */
-export function burstFrame(elapsedSeconds: number, size = 1): BurstFrame {
+export function burstFrame(elapsedSeconds: number, size = 1, calm = false): BurstFrame {
   const progress = Math.min(Math.max(elapsedSeconds / BURST_SECONDS, 0), 1);
   return {
     scale: BIT_START_SCALE * size * (1 - 0.7 * progress),
-    opacity: 1 - progress,
+    opacity: (1 - progress) * (calm ? CALM_BURST_OPACITY_SHARE : 1),
     finished: progress >= 1,
   };
 }
@@ -215,16 +228,24 @@ export function burstBits(
   kind: BurstKind,
   heading: number,
   seed = 1,
+  calm = false,
 ): readonly { readonly x: number; readonly y: number; readonly z: number }[] {
   const plan = BURST_PLANS[kind];
   const random = seededRandom(seed);
-  return Array.from({ length: plan.count }, () => {
+  // Calm throws fewer bits, gentler: the fan and the seed sequence are the
+  // same, so a calm burst is recognisably the same burst, turned down.
+  const count = calm
+    ? Math.max(1, Math.round(plan.count * CALM_BURST_COUNT_SHARE))
+    : plan.count;
+  const speedShare = calm ? CALM_BURST_SPEED_SHARE : 1;
+  const liftShare = calm ? CALM_BURST_LIFT_SHARE : 1;
+  return Array.from({ length: count }, () => {
     const offset = (random() - 0.5) * plan.fan;
     const direction = heading + offset;
-    const speed = plan.speed * (0.7 + 0.6 * random());
+    const speed = plan.speed * (0.7 + 0.6 * random()) * speedShare;
     return {
       x: Math.sin(direction) * speed,
-      y: plan.lift * (0.7 + 0.6 * random()),
+      y: plan.lift * (0.7 + 0.6 * random()) * liftShare,
       z: Math.cos(direction) * speed,
     };
   });
@@ -244,13 +265,13 @@ export interface FlashFrame {
  *
  * @param elapsedSeconds Time since the flash; negative and over-long clamp.
  */
-export function flashFrame(elapsedSeconds: number): FlashFrame {
+export function flashFrame(elapsedSeconds: number, calm = false): FlashFrame {
   const progress = Math.min(Math.max(elapsedSeconds / FLASH_SECONDS, 0), 1);
   const half = SIREN_COLORS[Math.floor(progress * 4) % 2] ?? SIREN_COLORS[0];
   return {
     radius: FLASH_RADIUS * (0.35 + 0.65 * (1 - (1 - progress) ** 2)),
     color: half,
-    opacity: 1 - progress,
+    opacity: (1 - progress) * (calm ? CALM_FLASH_OPACITY_SHARE : 1),
     finished: progress >= 1,
   };
 }
@@ -264,6 +285,8 @@ export interface AbilityFx {
   flash(point: Vec2): void;
   /** Advances every live burst by one frame. */
   update(deltaSeconds: number): void;
+  /** Calm motion: fewer, gentler, dimmer bursts and washes — same durations. */
+  setCalm(calm: boolean): void;
 }
 
 interface Bit {
@@ -276,6 +299,8 @@ interface Bit {
 interface ActiveBurst {
   readonly kind: BurstKind;
   elapsed: number;
+  /** How many leading bits this burst actually shows (calm shows fewer). */
+  shown: number;
 }
 
 /**
@@ -296,6 +321,7 @@ export function createAbilityFx(): AbilityFx {
   };
   const pools = new Map<BurstKind, Bit[]>();
   const active: ActiveBurst[] = [];
+  let calmMotion = false;
 
   const poolFor = (kind: BurstKind): Bit[] => {
     const existing = pools.get(kind);
@@ -341,15 +367,26 @@ export function createAbilityFx(): AbilityFx {
   let flashing = false;
 
   const applyFlash = (): void => {
-    const frame = flashFrame(flashElapsed);
+    const frame = flashFrame(flashElapsed, calmMotion);
     flashMesh.scale.set(frame.radius, frame.radius, 1);
     flashMaterial.color.setHex(frame.color);
     flashMaterial.opacity = frame.opacity;
     flashMesh.visible = flashing && !frame.finished;
   };
 
-  const stepBits = (bits: Bit[], delta: number, frame: BurstFrame): void => {
-    for (const bit of bits) {
+  const stepBits = (
+    bits: Bit[],
+    delta: number,
+    frame: BurstFrame,
+    shown: number,
+  ): void => {
+    bits.forEach((bit, index) => {
+      if (index >= shown) {
+        // A calm burst keeps the full pool allocated and parked; it simply
+        // never throws these bits — flipping calm off restores them all.
+        bit.mesh.visible = false;
+        return;
+      }
       bit.mesh.position.x += bit.velocity.x * delta;
       bit.mesh.position.y += bit.velocity.y * delta;
       bit.mesh.position.z += bit.velocity.z * delta;
@@ -357,7 +394,7 @@ export function createAbilityFx(): AbilityFx {
       bit.mesh.scale.setScalar(frame.scale);
       bit.mesh.material.opacity = frame.opacity;
       bit.mesh.visible = !frame.finished;
-    }
+    });
   };
 
   return {
@@ -366,12 +403,13 @@ export function createAbilityFx(): AbilityFx {
     burst(kind, point, heading): void {
       const plan = BURST_PLANS[kind];
       const bits = poolFor(kind);
-      const velocities = burstBits(kind, heading);
+      const velocities = burstBits(kind, heading, 1, calmMotion);
       const noseX = Math.sin(heading) * plan.forward;
       const noseZ = Math.cos(heading) * plan.forward;
       bits.forEach((bit, index) => {
         const velocity = velocities[index];
         if (velocity === undefined) {
+          bit.mesh.visible = false;
           return;
         }
         bit.mesh.position.set(
@@ -385,11 +423,12 @@ export function createAbilityFx(): AbilityFx {
       });
       const running = active.find((entry) => entry.kind === kind);
       if (running === undefined) {
-        active.push({ kind, elapsed: 0 });
+        active.push({ kind, elapsed: 0, shown: velocities.length });
       } else {
         running.elapsed = 0;
+        running.shown = velocities.length;
       }
-      const frame = burstFrame(0, plan.size);
+      const frame = burstFrame(0, plan.size, calmMotion);
       for (const bit of bits) {
         bit.mesh.scale.setScalar(frame.scale);
         bit.mesh.material.opacity = frame.opacity;
@@ -411,8 +450,8 @@ export function createAbilityFx(): AbilityFx {
           continue;
         }
         entry.elapsed += delta;
-        const frame = burstFrame(entry.elapsed, BURST_PLANS[entry.kind].size);
-        stepBits(poolFor(entry.kind), delta, frame);
+        const frame = burstFrame(entry.elapsed, BURST_PLANS[entry.kind].size, calmMotion);
+        stepBits(poolFor(entry.kind), delta, frame, entry.shown);
         if (frame.finished) {
           active.splice(i, 1);
         }
@@ -420,10 +459,14 @@ export function createAbilityFx(): AbilityFx {
       if (flashing) {
         flashElapsed += delta;
         applyFlash();
-        if (flashFrame(flashElapsed).finished) {
+        if (flashFrame(flashElapsed, calmMotion).finished) {
           flashing = false;
         }
       }
+    },
+
+    setCalm(calm): void {
+      calmMotion = calm;
     },
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CALM_SMOKE_COUNT,
+  CALM_SMOKE_OPACITY_SHARE,
   createFireFx,
   FLAME_COLOR,
   FLAME_CORE_COLOR,
@@ -7,6 +9,7 @@ import {
   flameFlicker,
   flameScale,
   SMOKE_COLOR,
+  SMOKE_COUNT,
   SMOKE_SECONDS,
   smokeFrame,
 } from './fireFx';
@@ -126,5 +129,44 @@ describe('the fire layer', () => {
     fire.setBursts(2, 4);
     fire.update(0.5);
     expect(fire.object.children.length).toBeGreaterThan(1);
+  });
+});
+
+describe('calm motion (FR-5)', () => {
+  it('steadies the flame wobble without stilling it', () => {
+    let normalDeviation = 0;
+    let calmDeviation = 0;
+    for (let seconds = 0; seconds < 2; seconds += 0.05) {
+      normalDeviation = Math.max(normalDeviation, Math.abs(flameFlicker(seconds) - 1));
+      calmDeviation = Math.max(calmDeviation, Math.abs(flameFlicker(seconds, true) - 1));
+    }
+    expect(calmDeviation).toBeGreaterThan(0);
+    expect(calmDeviation).toBeLessThan(normalDeviation);
+  });
+
+  it('thins the smoke but keeps its cycle', () => {
+    const half = SMOKE_SECONDS / 2;
+    expect(smokeFrame(half, true).opacity).toBeCloseTo(
+      smokeFrame(half).opacity * CALM_SMOKE_OPACITY_SHARE,
+      6,
+    );
+    expect(smokeFrame(SMOKE_SECONDS, true).finished).toBe(true);
+    expect(smokeFrame(SMOKE_SECONDS * 0.99, true).finished).toBe(false);
+  });
+
+  it('hangs fewer puffs when calm, and the flame still reads as burning', () => {
+    const fire = createFireFx();
+    const visiblePuffs = (): number =>
+      fire.object.children.filter(
+        (child) => child.name.startsWith('fireSmoke-') && child.visible,
+      ).length;
+    fire.setCalm(true);
+    fire.setBursts(2, 4);
+    fire.update(0.1);
+    expect(visiblePuffs()).toBe(CALM_SMOKE_COUNT);
+    expect(fire.object.getObjectByName('fireFlame')?.visible).toBe(true);
+    fire.setCalm(false);
+    fire.update(0.01);
+    expect(visiblePuffs()).toBe(SMOKE_COUNT);
   });
 });
