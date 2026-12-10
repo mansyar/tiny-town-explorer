@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 1 -->
+<!-- next-rm-id: 10 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -16,16 +16,25 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-1 | Add CI pipeline — lint, typecheck, tests, build, and precache-budget check on every PR | chore | high | — | — | user |
+| RM-2 | Decompose `game.ts` (1,706 lines) into mission, input, and FX seams | refactor | high | — | — | user |
+| RM-3 | Persist parent-panel preferences (sound, helper hand) across sessions | feature | medium | — | — | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-4 | Add calm-motion mode — honor reduced-motion and damp flashes, confetti, and camera motion | feature | high | RM-3 | — | user |
+| RM-5 | Bring `trafficActors.ts` under test (6.5% coverage to the 80% gate) | chore | medium | — | — | user |
+| RM-6 | Add session-variety pass — rotate town dressing, parked cars, and wanderer routes per session | feature | medium | — | — | user |
 
 ## Later
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-7 | Slim first load — code-split the main chunk and transcode `engine-loop.wav` to compressed audio | chore | low | — | — | user |
+| RM-8 | Prune 314 unused GLBs from the repo into a reference asset pack | chore | low | — | — | user |
+| RM-9 | Add opt-in on-device diagnostics export via the parent panel (local only, no network) | feature | low | — | — | user |
 
 ## Dropped
 
