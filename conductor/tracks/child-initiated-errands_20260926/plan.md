@@ -285,13 +285,25 @@ The obvious implementation is the click handler adding `is-hidden`, and it flick
 
 ## Phase 5 — Integration, documentation, and device verification
 
-- [ ] **Task: Run the full automated quality gates**
-  - [ ] Run `pnpm check`.
-  - [ ] Run `pnpm typecheck`.
-  - [ ] Run `$env:CI='true'; pnpm test`.
-  - [ ] Run `$env:CI='true'; pnpm test:coverage` and confirm the new logic is above 80%.
-  - [ ] Run `pnpm build` and confirm the precache is still 49 entries at approximately 4,250 KiB.
-  - [ ] **Commit:** `chore(conductor): record errand-bell quality gates`
+- [x] **Task: Run the full automated quality gates**
+  - [x] Run `pnpm check`.
+  - [x] Run `pnpm typecheck`.
+  - [x] Run `$env:CI='true'; pnpm test`.
+  - [x] Run `$env:CI='true'; pnpm test:coverage` and confirm the new logic is above 80%.
+  - [x] Run `pnpm build` and confirm the precache is still 49 entries at approximately 4,250 KiB.
+  - [x] **Commit:** `chore(conductor): record errand-bell quality gates`
+
+  **Run (2026-12-10, HEAD `faa0679`):** `pnpm check` clean across 165 files;
+  `pnpm typecheck` clean; `$env:CI='true'; pnpm test` — **935 passed / 70
+  files**. Coverage overall **91.77% statements / 87.73% branches / 93.47%
+  functions / 91.65% lines**; the touched modules `calmGapPacer.ts`,
+  `missionRotation.ts` and `vehicleHud.ts` each measure 100% statements and
+  `game.ts` 94.74% — the new logic is well above 80%. One honest blemish: the
+  first coverage attempt timed out under default fork parallelism (865 of 935
+  tests ran, three files never started a worker, zero assertion failures);
+  rerun with `--maxWorkers=4 --testTimeout=20000` passed 935/935. `pnpm build`
+  passed — **precache 49 entries / 4,251.98 KiB**; the known chunk-size warning
+  is unchanged.
 
 - [ ] **Task: Update affected documentation**
   - [ ] Amend `product.md` to record the bell as a shipped v1 affordance and the 15-25s first gap as a deliberate deviation from the 60-90s figure, with the reason. A pacing rule that lives only in `tech-stack.md` is one the next track will contradict.
