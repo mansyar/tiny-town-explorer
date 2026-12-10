@@ -1,0 +1,163 @@
+{
+  "prefix": "before",
+  "viewport": "1500x1050",
+  "dpr": 1,
+  "ready": {
+    "hud": 7,
+    "canvas": true
+  },
+  "images": [
+    "conductor\\archive\\20261210-fidelity-pass-1\\verification\\rework-real-shadows-before-spawn.png",
+    "conductor\\archive\\20261210-fidelity-pass-1\\verification\\rework-real-shadows-before-junction.png",
+    "conductor\\archive\\20261210-fidelity-pass-1\\verification\\rework-real-shadows-before-pond.png"
+  ],
+  "freshSpawn": {
+    "name": "fresh-spawn",
+    "sampleCount": 11,
+    "firstFrame": 1,
+    "lastFrame": 11,
+    "peakTriangles": 51367,
+    "averageTriangles": 50849,
+    "peakCalls": 181,
+    "averageCalls": 180.36363636363637,
+    "context": {
+      "focusX": -1.5,
+      "focusZ": -2.5,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAtSpawn": {
+    "meshes": 340,
+    "visibleMeshes": 270,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 50832
+  },
+  "junctionTapAttempt0": {
+    "focus": {
+      "x": -1.5,
+      "z": -2.5
+    },
+    "screen": {
+      "x": 609.757155064668,
+      "y": 1020.8333333333335
+    }
+  },
+  "junctionTransit": {
+    "name": "junction-transit",
+    "sampleCount": 27,
+    "firstFrame": 1,
+    "lastFrame": 27,
+    "peakTriangles": 59927,
+    "averageTriangles": 55482.11111111111,
+    "peakCalls": 251,
+    "averageCalls": 219.33333333333334,
+    "context": {
+      "focusX": -1.5,
+      "focusZ": -2.5,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "junctionArrivalContext": {
+    "focusX": 0.620166030215707,
+    "focusZ": 0.5009120812341177,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "junction": {
+    "name": "junction",
+    "sampleCount": 11,
+    "firstFrame": 1,
+    "lastFrame": 11,
+    "peakTriangles": 54901,
+    "averageTriangles": 53938.09090909091,
+    "peakCalls": 242,
+    "averageCalls": 239.36363636363637,
+    "context": {
+      "focusX": 0.6600710708053844,
+      "focusZ": 0.5018671018612744,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-junction": {
+    "meshes": 340,
+    "visibleMeshes": 270,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 50832
+  },
+  "pondTapAttempt0": {
+    "focus": {
+      "x": 0.6601162710741586,
+      "z": 0.5018681836090535
+    },
+    "screen": {
+      "x": 447.32114813765463,
+      "y": 707.2698749105815
+    }
+  },
+  "pondTransit": {
+    "name": "pond-transit",
+    "sampleCount": 28,
+    "firstFrame": 1,
+    "lastFrame": 28,
+    "peakTriangles": 58495,
+    "averageTriangles": 55934.892857142855,
+    "peakCalls": 261,
+    "averageCalls": 249.10714285714286,
+    "context": {
+      "focusX": 0.6601162710741586,
+      "focusZ": 0.5018681836090535,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "pondArrivalContext": {
+    "focusX": 0.4995823076456959,
+    "focusZ": 2.4938453359103745,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "pond": {
+    "name": "pond",
+    "sampleCount": 12,
+    "firstFrame": 1,
+    "lastFrame": 12,
+    "peakTriangles": 52524,
+    "averageTriangles": 51296.666666666664,
+    "peakCalls": 233,
+    "averageCalls": 229,
+    "context": {
+      "focusX": 0.49634216672077264,
+      "focusZ": 2.545183400202038,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-pond": {
+    "meshes": 340,
+    "visibleMeshes": 277,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 50832
+  }
+}
