@@ -1,10 +1,13 @@
 import {
   Box3,
   BoxGeometry,
+  DataTexture,
   Group,
   Mesh,
   MeshLambertMaterial,
+  MeshStandardMaterial,
   type Object3D,
+  type Texture,
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelLibrary } from '../assets/modelLibrary';
@@ -74,6 +77,31 @@ function meshFlags(
     }
   });
   return flags;
+}
+
+/** The generated surface texture laid under one ground quad. */
+function groundTexture(town: Object3D, name: string): Texture {
+  const mesh = town.getObjectByName(name);
+  expect(mesh).toBeInstanceOf(Mesh);
+  const material = (mesh as Mesh).material as MeshLambertMaterial;
+  expect(material.map).toBeInstanceOf(DataTexture);
+  return material.map as Texture;
+}
+
+function textureBytes(texture: Texture): Uint8Array {
+  return (texture.image as { data: Uint8Array }).data;
+}
+
+/** The material of the first mesh under `root`, for enrichment assertions. */
+function firstMeshMaterial(root: Object3D | undefined): MeshLambertMaterial {
+  let found: MeshLambertMaterial | undefined;
+  root?.traverse((node) => {
+    if (found === undefined && node instanceof Mesh) {
+      found = node.material as MeshLambertMaterial;
+    }
+  });
+  expect(found).toBeDefined();
+  return found as MeshLambertMaterial;
 }
 
 /** A model with no footprint at all — a degenerate export. */
@@ -286,9 +314,8 @@ describe('mountTown shadow casting', () => {
   });
 
   it('turns casting off for a placement that opts out, keeping what it receives', async () => {
-    // A parked car takes a blob shadow instead of a real one: it is translucent
-    // and offset along the sun, and a real shadow underneath would double-darken
-    // the same patch of ground.
+    // The road tiles opt out: they are the ground itself, so casting would
+    // shadow the street they pave.
     const plan: TownPlan = {
       placements: [
         {
@@ -508,6 +535,70 @@ describe('mountTown', () => {
     expect(node?.position.y).toBeCloseTo(1.25);
 
     town.dispose();
+  });
+
+  it('lays ground quads with crafted deterministic surface textures', async () => {
+    const town = await mountTown(grid, stubLibrary(smallModel).library);
+
+    const lot = textureBytes(groundTexture(town.group, 'ground-0-0'));
+    const park = textureBytes(groundTexture(town.group, 'ground-1-1'));
+    const pond = textureBytes(groundTexture(town.group, 'ground-7-7'));
+
+    // Each surface kind carries its own crafted variation, so no two reads as
+    // the same flat panel even where neighbouring lots share a base colour.
+    expect(Array.from(park)).not.toEqual(Array.from(lot));
+    expect(Array.from(pond)).not.toEqual(Array.from(lot));
+
+    // The pond reads as water ringed by a sandy shore: its corner pixels are
+    // warm and light, its centre stays teal, and the two differ.
+    const corner = [pond[0], pond[1], pond[2]];
+    const centreIndex = (64 * 128 + 64) * 4;
+    const centre = [pond[centreIndex], pond[centreIndex + 1], pond[centreIndex + 2]];
+    expect(corner).not.toEqual(centre);
+    expect((corner[0] ?? 0) > (corner[2] ?? 0)).toBe(true);
+    expect((centre[2] ?? 0) > (centre[0] ?? 0)).toBe(true);
+
+    const second = await mountTown(grid, stubLibrary(smallModel).library);
+    expect(Array.from(textureBytes(groundTexture(second.group, 'ground-0-0')))).toEqual(
+      Array.from(lot),
+    );
+
+    town.dispose();
+    second.dispose();
+  });
+
+  it('enriches mounted model materials per instance without mutating templates', async () => {
+    const standardSpy = vi.spyOn(MeshStandardMaterial.prototype, 'dispose');
+    const textureSpy = vi.spyOn(DataTexture.prototype, 'dispose');
+    const templateMaterial = new MeshLambertMaterial({ color: 0x889988 });
+    const template = new Group();
+    template.add(new Mesh(new BoxGeometry(0.5, 1, 0.5), templateMaterial));
+    const library: ModelLibrary = {
+      load: async () => template,
+      instantiate: async () => template.clone(true),
+      dispose: () => undefined,
+    };
+    const town = await mountTown(grid, library);
+
+    const road = firstMeshMaterial(town.group.getObjectByName('road-0-0'));
+    expect(road).toBeInstanceOf(MeshStandardMaterial);
+    expect((road as unknown as MeshStandardMaterial).roughness).toBeCloseTo(0.94);
+
+    const building = firstMeshMaterial(town.group.getObjectByName('house-1'));
+    expect(building).toBeInstanceOf(MeshStandardMaterial);
+    expect((building as unknown as MeshStandardMaterial).roughness).toBeCloseTo(0.8);
+
+    // The shared template keeps its own material and colour: enrichment is a
+    // per-instance clone, so the library's cache never drifts between mounts.
+    expect(templateMaterial).toBeInstanceOf(MeshLambertMaterial);
+    expect(templateMaterial.color.getHex()).toBe(0x889988);
+    expect(road).not.toBe(templateMaterial);
+    expect(building).not.toBe(templateMaterial);
+
+    town.dispose();
+    expect(standardSpy).toHaveBeenCalled();
+    expect(textureSpy).toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it('dispose frees ground resources and empties the group', async () => {

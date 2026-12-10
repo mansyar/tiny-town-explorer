@@ -191,8 +191,7 @@ export const PROP_COLLISION_RADIUS: Readonly<Record<CirclePropKind, number>> = {
  * Kit-space extents of each parked model, measured from the committed GLBs with
  * `pnpm assets:measure` (2026-09-22, `--top=60`): `length` is the axis the car
  * is longest along (the Car Kit authors that on model z), `width` the one
- * across it, and `height` its box above the ground — which is what decides where
- * the blob shadow lands (FR7).
+ * across it, and `height` its box above the ground.
  *
  * Recorded here because collision needs a parked car's footprint *before* the
  * art is mounted — the renderer measures the same models at mount time, and
@@ -250,19 +249,6 @@ export function parkedCarHalfExtents(kind: ParkedCarKind): {
     halfLength: (extents.length * scale) / 2,
     halfWidth: (extents.width * scale) / 2,
   };
-}
-
-/**
- * Height a fitted parked car reaches above the ground it is seated on, in world
- * units (FR7).
- *
- * Measured rather than guessed: the blob shadow lands where the sun would throw
- * the car's roof, so its offset is this height times the sun's ground direction,
- * and the models are not all the same shape — the van is 0.27 tall once fitted,
- * the hatchback 0.21.
- */
-export function parkedCarFittedHeight(kind: ParkedCarKind): number {
-  return PARKED_CAR_EXTENTS[kind].height * parkedCarScale(kind);
 }
 
 /**

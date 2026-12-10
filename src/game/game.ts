@@ -34,7 +34,6 @@ import { createTownMounting } from './town/townMounting';
 import type { mountTown } from './town/townRenderer';
 import type { Vec2 } from './town/townTypes';
 import type { mountTrafficActors } from './traffic/trafficActors';
-import type { mountTrafficShadows } from './traffic/trafficShadows';
 import type { createTrafficSystem } from './traffic/trafficSystem';
 import { createVehicleActor } from './vehicle/vehicleActor';
 import type { createVehicleMotor } from './vehicle/vehicleMotor';
@@ -198,7 +197,6 @@ export interface GameWorld {
   pondDucks: ReturnType<typeof createPondDucks> | undefined;
   traffic: ReturnType<typeof createTrafficSystem> | undefined;
   trafficActors: Awaited<ReturnType<typeof mountTrafficActors>> | undefined;
-  trafficShadows: ReturnType<typeof mountTrafficShadows>;
   motor: ReturnType<typeof createVehicleMotor> | undefined;
   actor: Awaited<ReturnType<typeof createVehicleActor>> | undefined;
 }
@@ -527,12 +525,6 @@ export function createGame(deps: GameDeps): Game {
     set trafficActors(value) {
       townMounting.slots.trafficActors = value;
     },
-    get trafficShadows() {
-      return townMounting.slots.trafficShadows;
-    },
-    set trafficShadows(value) {
-      townMounting.slots.trafficShadows = value;
-    },
     get motor() {
       return townMounting.slots.motor;
     },
@@ -569,7 +561,6 @@ export function createGame(deps: GameDeps): Game {
       return await createVehicleActor(library, spec.model, motor, {
         facingYaw: spec.facingYaw,
         fitLength: spec.fitLength,
-        castsShadow: false,
       });
     } catch {
       // A failed load leaves the last known-good actor, fleet ID, HUD, and
@@ -591,6 +582,9 @@ export function createGame(deps: GameDeps): Game {
     if (addedNext) {
       scene.remove(next.object);
     }
+    // The failed replacement is discarded, so free its enriched material
+    // clones just like a committed swap frees the previous actor's.
+    next.dispose?.();
     if (removedPrevious && previousActor !== undefined) {
       scene.add(previousActor.object);
     }
@@ -626,6 +620,10 @@ export function createGame(deps: GameDeps): Game {
         townMounting.slots.motor?.position ?? spawn,
         townMounting.slots.motor?.heading() ?? 0,
       );
+      // The swap has committed, so the previous actor's enriched material
+      // clones are freed here; its shared template geometry stays owned by
+      // the model library.
+      previousActor?.dispose?.();
       return true;
     } catch {
       restoreVehicleActor(
@@ -700,7 +698,6 @@ export function createGame(deps: GameDeps): Game {
     // The wanderers go first, so the kid's sweep meets where they now stand.
     townMounting.slots.traffic?.update(deltaSeconds);
     townMounting.slots.trafficActors?.sync(deltaSeconds);
-    townMounting.slots.trafficShadows?.sync();
     townMounting.slots.motor?.update(deltaSeconds);
     townMounting.slots.actor?.sync();
     ring.update(deltaSeconds);

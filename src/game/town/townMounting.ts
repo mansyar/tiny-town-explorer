@@ -4,8 +4,6 @@ import type { PondWatcher } from '../feedback/pondSplash';
 import { createPondWatcher } from '../feedback/pondSplash';
 import type { TrafficActors } from '../traffic/trafficActors';
 import { mountTrafficActors } from '../traffic/trafficActors';
-import type { TrafficShadowMount } from '../traffic/trafficShadows';
-import { mountTrafficShadows } from '../traffic/trafficShadows';
 import type { TrafficSystem } from '../traffic/trafficSystem';
 import { createTrafficSystem } from '../traffic/trafficSystem';
 import type { VehicleActor } from '../vehicle/vehicleActor';
@@ -13,7 +11,6 @@ import { createVehicleActor } from '../vehicle/vehicleActor';
 import type { VehicleMotor } from '../vehicle/vehicleMotor';
 import { createVehicleMotor } from '../vehicle/vehicleMotor';
 import { VEHICLE_IDS, type VehicleId, type VehicleSpec } from '../vehicle/vehicleSystem';
-import { mountParkedShadows } from './parkedShadows';
 import type { PondDucks } from './pondDucks';
 import { createPondDucks } from './pondDucks';
 import type { TownGrid } from './townGrid';
@@ -25,9 +22,9 @@ import type { Vec2 } from './townTypes';
  * The handles the async mount lands, owned here as the single source of
  * truth. The car and its motor arrive only once the town has been measured,
  * because the hitboxes *are* the mounted art; until then every slot reads
- * `undefined` and the loop just holds the sky. The wanderers, their actors
- * and shadows, the pond's ducks and the model library mount across the same
- * async window, so the loop meets them undefined too.
+ * `undefined` and the loop just holds the sky. The wanderers, their actors,
+ * the pond's ducks and the model library mount across the same async
+ * window, so the loop meets them undefined too.
  *
  * INVARIANT: every slot is ONE object in two places — the slot this seam
  * publishes and the `world.*` field the contract suite observes. The
@@ -44,8 +41,6 @@ export interface TownMountSlots {
   pondDucks: PondDucks | undefined;
   traffic: TrafficSystem | undefined;
   trafficActors: TrafficActors | undefined;
-  /** `undefined` when the grid has no shadow-casting wanderers to fake. */
-  trafficShadows: TrafficShadowMount | undefined;
   motor: VehicleMotor | undefined;
   actor: VehicleActor | undefined;
 }
@@ -83,8 +78,8 @@ export interface TownMounting {
   readonly driven: Promise<void>;
   /**
    * Runs the async measured-window mount — library, town, fleet warm,
-   * parked shadows, pond, wanderers and their actors/shadows, hitboxes,
-   * motor, boot car — in that order, publishing each slot as it lands. A
+   * pond, wanderers and their actors, hitboxes, motor, boot car — in that
+   * order, publishing each slot as it lands. A
    * failure before the motor exists never reaches the driven signal; it is
    * handed to `driven` as a rejection as well as rejecting the returned
    * promise.
@@ -107,7 +102,6 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     pondDucks: undefined,
     traffic: undefined,
     trafficActors: undefined,
-    trafficShadows: undefined,
     motor: undefined,
     actor: undefined,
   };
@@ -159,13 +153,6 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // Started only once the base is on screen, so the warm rides behind the
     // traffic and hero loads instead of competing with the town's own.
     warmFleet();
-    // The parked cars' faked shadows join the town's own graph: one static mesh
-    // seated above the kerb top, so a car reads as resting on the street the way
-    // the houses do rather than as a floating box.
-    const parkedShadows = mountParkedShadows(grid);
-    if (parkedShadows !== undefined) {
-      town.group.add(parkedShadows.mesh);
-    }
 
     // The pond's ducks waddle at the water's edge — scenery in the town's
     // own graph — and the watcher arms the splash the car raises.
@@ -189,10 +176,6 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     for (const object of actors.objects) {
       town.group.add(object);
     }
-    slots.trafficShadows = mountTrafficShadows(grid, wanderers);
-    if (slots.trafficShadows !== undefined) {
-      town.group.add(slots.trafficShadows.mesh);
-    }
     // The town group was added from the base-ready seam above.
 
     // Hitboxes come from the same measured models the town just mounted, so the
@@ -211,12 +194,15 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     const car = await createVehicleActor(library, spec.model, vehicle, {
       facingYaw: spec.facingYaw,
       fitLength: spec.fitLength,
-      castsShadow: false,
     });
     // A mission or explicit selection may have committed while the first model
     // was still loading. The boot actor is only the default; never overwrite a
     // replacement that won during the driven-before-ready window.
     if (slots.actor !== undefined) {
+      // The boot actor lost the race and is discarded unmounted; free its
+      // enriched material clones rather than leaking them (deviation: this
+      // seam is the only place the discard happens).
+      car.dispose?.();
       return;
     }
     deps.scene.add(car.object);

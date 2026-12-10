@@ -1,10 +1,14 @@
+import { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   BIT_START_SCALE,
+  BURST_PALETTES,
   BURST_PLANS,
   BURST_SECONDS,
+  burstBitColor,
   burstBits,
   burstFrame,
+  createAbilityFx,
   FLASH_SECONDS,
   flashFrame,
   SIREN_COLORS,
@@ -78,6 +82,56 @@ describe('the launch velocities', () => {
     const bits = burstBits('poof', 0);
     expect(bits.some((bit) => bit.x < 0)).toBe(true);
     expect(bits.some((bit) => bit.x > 0)).toBe(true);
+  });
+});
+
+describe('the burst palette (FR4 richness, material only)', () => {
+  it('every palette starts at its plan colour, so the base hue never moves', () => {
+    for (const kind of Object.keys(BURST_PLANS) as (keyof typeof BURST_PLANS)[]) {
+      expect(BURST_PALETTES[kind][0], kind).toBe(BURST_PLANS[kind].color);
+    }
+  });
+
+  it('cycles per bit, so a burst is multi-toned rather than flat', () => {
+    const palette = BURST_PALETTES.confetti;
+    expect(new Set(palette).size).toBeGreaterThanOrEqual(4);
+    expect(burstBitColor('confetti', 0)).toBe(BURST_PLANS.confetti.color);
+    expect(burstBitColor('confetti', palette.length)).toBe(BURST_PLANS.confetti.color);
+    expect(burstBitColor('confetti', 1)).toBe(palette[1]);
+  });
+
+  it('keeps the sparkle in its own pink family, never the confetti gold', () => {
+    for (const color of BURST_PALETTES.sparkle) {
+      expect(color).not.toBe(BURST_PLANS.confetti.color);
+    }
+    expect(new Set(BURST_PALETTES.sparkle).size).toBeGreaterThan(1);
+  });
+
+  it('paints pooled bits from the palette, one tone per bit', () => {
+    const fx = createAbilityFx();
+    fx.burst('confetti', { x: 0, z: 0 }, 0);
+    const colors = new Set<number>();
+    fx.object.traverse((child) => {
+      // Visible bits only: the hidden siren-flash ring shares the object.
+      if (child instanceof Mesh && child.visible) {
+        const material = child.material as { color?: { getHex(): number } };
+        if (material.color !== undefined) {
+          colors.add(material.color.getHex());
+        }
+      }
+    });
+    expect(colors.size).toBeGreaterThan(1);
+    expect(colors.has(BURST_PLANS.confetti.color)).toBe(true);
+    for (const color of colors) {
+      expect(BURST_PALETTES.confetti).toContain(color);
+    }
+  });
+
+  it('keeps every plan count, speed and lifetime untouched', () => {
+    expect(BURST_PLANS.spray.count).toBe(20);
+    expect(BURST_PLANS.confetti.count).toBe(22);
+    expect(BURST_PLANS.sparkle.count).toBe(10);
+    expect(BURST_SECONDS).toBe(0.7);
   });
 });
 

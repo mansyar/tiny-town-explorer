@@ -32,6 +32,9 @@ export const RING_SURFACE_HEIGHT = 0.03;
 /** Colour of the ring: a warm white that reads on both asphalt and grass. */
 export const RING_COLOR = 0xfff1c9;
 
+/** Colour of the inner accent ring: a warm amber that seats the pulse on pale ground. */
+export const RING_ACCENT_COLOR = 0xffb84d;
+
 /** One instant of a pulse. */
 export interface RingFrame {
   /** Ring radius in world units. */
@@ -91,6 +94,19 @@ export function createTargetRing(): TargetRing {
   object.rotation.x = -Math.PI / 2;
   object.visible = false;
 
+  // A warm inner ring rides inside the pulse: same scale, same fade, on the
+  // same clock — it just seats the destination on pale ground. It inherits
+  // the parent's rotation and scale, and its radii sit well inside the main
+  // band, so the two never overlap.
+  const innerMaterial = new MeshBasicMaterial({
+    color: RING_ACCENT_COLOR,
+    transparent: true,
+    depthWrite: false,
+  });
+  const inner = new Mesh(new RingGeometry(0.44, 0.54, 48), innerMaterial);
+  inner.name = 'targetRingInner';
+  object.add(inner);
+
   let elapsed = 0;
   let pulsing = false;
 
@@ -98,6 +114,7 @@ export function createTargetRing(): TargetRing {
     const frame = ringFrame(elapsed);
     object.scale.set(frame.radius, frame.radius, 1);
     material.opacity = frame.opacity;
+    innerMaterial.opacity = frame.opacity;
     object.visible = pulsing && !frame.finished;
   };
 

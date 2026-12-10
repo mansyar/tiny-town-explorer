@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   createHelperTrace,
   routeDots,
+  TRACE_COLOR,
+  TRACE_HALO_COLOR,
+  TRACE_POINTER_COLOR,
   TRACE_SECONDS,
   traceProgress,
 } from './helperTrace';
@@ -143,5 +146,39 @@ describe('the trace layer', () => {
     expect(trace.isDone()).toBe(true);
     trace.hide();
     expect(trace.isDone()).toBe(false);
+  });
+});
+
+describe('the trace treatment (FR4 richness, material only)', () => {
+  it('lays an amber halo under every dot so the route reads on pale ground', () => {
+    const trace = createHelperTrace();
+    trace.show([
+      { x: 0, z: 0 },
+      { x: 1.2, z: 0 },
+    ]);
+
+    const dot = trace.object.getObjectByName('helperDot-0');
+    expect(dot).toBeDefined();
+    const halo = trace.object.getObjectByName('helperHalo-0');
+    expect(halo).toBeDefined();
+    expect(halo?.parent?.name).toBe('helperDot-0');
+    const material = (halo as unknown as { material: { color: { getHex(): number } } })
+      .material;
+    expect(material.color.getHex()).toBe(TRACE_HALO_COLOR);
+    expect(TRACE_HALO_COLOR).not.toBe(TRACE_COLOR);
+  });
+
+  it('runs the pointer in the halo amber rather than the dot cream', () => {
+    const trace = createHelperTrace();
+    trace.show([
+      { x: 0, z: 0 },
+      { x: 1, z: 0 },
+    ]);
+    const pointer = trace.object.getObjectByName('helperPointer') as unknown as {
+      material: { color: { getHex(): number } };
+    };
+    expect(pointer).toBeDefined();
+    expect(pointer.material.color.getHex()).toBe(TRACE_POINTER_COLOR);
+    expect(TRACE_POINTER_COLOR).not.toBe(TRACE_COLOR);
   });
 });

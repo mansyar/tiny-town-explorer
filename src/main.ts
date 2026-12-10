@@ -1,4 +1,4 @@
-import { PCFShadowMap, WebGLRenderer } from 'three';
+import { NeutralToneMapping, PCFSoftShadowMap, WebGLRenderer } from 'three';
 import { createAudioEngine, type SampledSound } from './game/audio/audioEngine';
 import { SOUND_MODELS } from './game/audio/audioRegistry';
 import { loadSamples } from './game/audio/sampleLoader';
@@ -23,7 +23,9 @@ import { createScene } from './game/scene';
 import { createTownGrid } from './game/town/townGrid';
 
 /**
- * Creates the single WebGL renderer. Antialiasing, soft shadows, and a pixel
+ * Creates the single WebGL renderer. Antialiasing, soft shadows, neutral
+ * tone mapping at a gentle exposure (rolls off sunlit highlights without
+ * desaturating the pastel palette the way filmic curves do), and a pixel
  * ratio capped at 2 keep the iPad-9th-gen frame budget safe on Retina
  * displays.
  */
@@ -33,7 +35,9 @@ function createRenderer(container: HTMLElement): WebGLRenderer {
     powerPreference: 'high-performance',
   });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight, false);
   container.append(renderer.domElement);

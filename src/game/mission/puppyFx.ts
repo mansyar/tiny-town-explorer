@@ -18,10 +18,12 @@ import type { Object3D } from 'three';
 import {
   BoxGeometry,
   ConeGeometry,
+  CylinderGeometry,
   Group,
   Mesh,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   SphereGeometry,
+  TorusGeometry,
 } from 'three';
 
 /** Standing height at the shoulder, in world units — readable at play distance. */
@@ -36,19 +38,50 @@ export const COAT_LIGHT_COLOR = 0xe8d5b5;
 
 export const EYE_COLOR = 0x2b2b2b;
 
+/** The red collar that says this pup belongs to somebody. */
+export const COLLAR_COLOR = 0xd64545;
+
+export const TAG_COLOR = 0xffc94d;
+
 /**
  * A low-poly pup facing +x: slumped body, big head, floppy ears, stub tail.
- * ~230 triangles across four shared materials; ≈{@link PUPPY_HEIGHT} at the
- * shoulder.
+ * ~230 triangles across a handful of shared lit materials;
+ * ≈{@link PUPPY_HEIGHT} at the shoulder.
  */
 export function createPuppy(): Object3D {
   const group = new Group();
   group.name = 'puppy';
 
-  const fur = new MeshLambertMaterial({ color: FUR_COLOR });
-  const dark = new MeshLambertMaterial({ color: COAT_DARK_COLOR });
-  const light = new MeshLambertMaterial({ color: COAT_LIGHT_COLOR });
-  const eye = new MeshLambertMaterial({ color: EYE_COLOR });
+  const fur = new MeshStandardMaterial({
+    color: FUR_COLOR,
+    roughness: 0.7,
+    metalness: 0,
+  });
+  const dark = new MeshStandardMaterial({
+    color: COAT_DARK_COLOR,
+    roughness: 0.7,
+    metalness: 0,
+  });
+  const light = new MeshStandardMaterial({
+    color: COAT_LIGHT_COLOR,
+    roughness: 0.65,
+    metalness: 0,
+  });
+  const eye = new MeshStandardMaterial({
+    color: EYE_COLOR,
+    roughness: 0.35,
+    metalness: 0,
+  });
+  const collarMaterial = new MeshStandardMaterial({
+    color: COLLAR_COLOR,
+    roughness: 0.5,
+    metalness: 0,
+  });
+  const tagMaterial = new MeshStandardMaterial({
+    color: TAG_COLOR,
+    roughness: 0.35,
+    metalness: 0,
+  });
 
   const body = new Mesh(new SphereGeometry(0.11, 7, 5), fur);
   body.name = 'puppy-body';
@@ -60,6 +93,21 @@ export function createPuppy(): Object3D {
   head.name = 'puppy-head';
   head.position.set(0.12, 0.16, 0);
   group.add(head);
+
+  // The collar sits where head meets body, ring plane across the neck
+  // (the pup faces +x, so the torus turns 90° about y), with its tag
+  // hanging at the front-bottom of the ring.
+  const collar = new Mesh(new TorusGeometry(0.075, 0.02, 8, 18), collarMaterial);
+  collar.name = 'puppy-collar';
+  collar.rotation.set(0, Math.PI / 2, 0.12);
+  collar.position.set(0.07, 0.135, 0);
+  group.add(collar);
+
+  const tag = new Mesh(new CylinderGeometry(0.022, 0.022, 0.01, 12), tagMaterial);
+  tag.name = 'puppy-tag';
+  tag.rotation.x = Math.PI / 2;
+  tag.position.set(0.07, 0.05, 0.035);
+  group.add(tag);
 
   const snout = new Mesh(new SphereGeometry(0.045, 5, 3), light);
   snout.name = 'puppy-snout';
@@ -102,6 +150,15 @@ export function createPuppy(): Object3D {
   tail.position.set(-0.15, 0.16, 0);
   tail.rotation.z = -0.9;
   group.add(tail);
+
+  // Real casters: the pup grounds itself with its own cast shadow wherever
+  // the mission sets it down (street, pavement or doorstep).
+  group.traverse((node) => {
+    if (node instanceof Mesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
 
   return group;
 }

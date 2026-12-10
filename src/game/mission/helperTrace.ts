@@ -8,6 +8,7 @@
  */
 
 import {
+  CircleGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -23,6 +24,12 @@ export const TRACE_SPACING = 0.4;
 export const TRACE_DOT_RADIUS = 0.055;
 
 export const TRACE_COLOR = 0xfff1c9;
+
+/** Amber underlay that seats each cream dot on pale roads and grass. */
+export const TRACE_HALO_COLOR = 0xffb84d;
+
+/** The pointer's amber, matching the halo so dot and ring read as one system. */
+export const TRACE_POINTER_COLOR = 0xffb84d;
 
 /** How long the pointer takes to travel the route and poke the target. */
 export const TRACE_SECONDS = 1.8;
@@ -106,11 +113,22 @@ export function createHelperTrace(): HelperTrace {
     opacity: 0.75,
     depthWrite: false,
   });
+  // A flat amber disc under each dot, wider than the dot itself: the cream
+  // dot alone washes out on sunlit asphalt, the halo keeps the route legible.
+  // It is a child of the dot, so it inherits the dot's flat rotation and
+  // visibility — showing or hiding a dot seats or lifts its halo with it.
+  const haloGeometry = new CircleGeometry(TRACE_DOT_RADIUS * 2.2, 16);
+  const haloMaterial = new MeshBasicMaterial({
+    color: TRACE_HALO_COLOR,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+  });
   const dots: Mesh[] = [];
 
   const pointerGeometry = new RingGeometry(0.7, 1, 32);
   const pointerMaterial = new MeshBasicMaterial({
-    color: TRACE_COLOR,
+    color: TRACE_POINTER_COLOR,
     transparent: true,
     depthWrite: false,
   });
@@ -147,6 +165,9 @@ export function createHelperTrace(): HelperTrace {
           dot = new Mesh(dotGeometry, dotMaterial);
           dot.name = `helperDot-${index}`;
           dot.rotation.x = -Math.PI / 2;
+          const halo = new Mesh(haloGeometry, haloMaterial);
+          halo.name = `helperHalo-${index}`;
+          dot.add(halo);
           dots.push(dot);
           object.add(dot);
         }

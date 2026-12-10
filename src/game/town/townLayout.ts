@@ -5,7 +5,7 @@ import {
   ROAD_MODELS,
 } from '../assets/modelRegistry';
 import type { TownGrid } from './townGrid';
-import type { Direction, RoadConnections, RoadShape, Vec2 } from './townTypes';
+import type { Direction, RoadConnections, RoadShape, TileKind, Vec2 } from './townTypes';
 import {
   DIRECTION_STEPS,
   DIRECTIONS,
@@ -40,12 +40,18 @@ const QUARTER_TURN = Math.PI / 2;
  * geometry rather than a kit model: City Kit (Roads)' `tile-low` is pavement,
  * and the town wants grass under its lots.
  */
+/** The crafted surface a ground quad carries, beyond its flat base colour. */
+export type GroundSurface = 'lot' | 'park' | 'pond';
+
 export interface GroundPlacement {
   readonly kind: 'ground';
   readonly name: string;
   readonly position: Vec2;
   readonly size: number;
   readonly color: number;
+  /** Surface treatment the renderer lays over the base colour. Absent on
+   * hand-built plans (tests, progressive mounts) and read as a plain lot. */
+  readonly surface?: GroundSurface;
 }
 
 /** One instance of a kit model. */
@@ -76,9 +82,9 @@ export interface ModelPlacement {
    * Whether this placement's meshes join the shadow-map pass.
    *
    * The library forces `castShadow` on every mesh it prepares, so a placement
-   * that should *not* cast — a parked car, which carries a flat blob instead
-   * (FR7) — has to be able to say so. Absent means leave the library's setting
-   * alone.
+   * that should *not* cast — a road tile, which is itself the ground the
+   * shadows land on — has to be able to say so. Absent means leave the
+   * library's setting alone.
    */
   readonly castsShadow?: boolean;
   /**
@@ -204,6 +210,21 @@ export function roadPlacementFor(
   }
 }
 
+/** Base colour and crafted surface for one tile kind. */
+function groundFor(kind: TileKind | undefined): {
+  readonly color: number;
+  readonly surface: GroundSurface;
+} {
+  switch (kind) {
+    case 'park':
+      return { color: GROUND_COLORS.park, surface: 'park' };
+    case 'pond':
+      return { color: GROUND_COLORS.pond, surface: 'pond' };
+    default:
+      return { color: GROUND_COLORS.lot, surface: 'lot' };
+  }
+}
+
 /**
  * Builds the plan for a town.
  *
@@ -220,17 +241,14 @@ export function planTown(grid: TownGrid): TownPlan {
       // coordinate in range has a tile kind.
       const kind = grid.tileAt(tile);
       const centre = grid.tileToWorld(tile);
+      const ground = groundFor(kind);
       placements.push({
         kind: 'ground',
         name: `ground-${x}-${y}`,
         position: centre,
         size: grid.tileSize,
-        color:
-          kind === 'park'
-            ? GROUND_COLORS.park
-            : kind === 'pond'
-              ? GROUND_COLORS.pond
-              : GROUND_COLORS.lot,
+        color: ground.color,
+        surface: ground.surface,
       });
 
       const shape = grid.roadShape(tile);
@@ -278,11 +296,10 @@ export function planTown(grid: TownGrid): TownPlan {
       // placement authored, so it lies along its own street; upright props stay
       // axis-aligned.
       yaw: prop.yaw ?? (prop.kind === 'tree' ? (index % 4) * QUARTER_TURN : 0),
-      // Static props stay out of the shadow map. Parked cars already carry a
-      // merged blob shadow; the other small props do not need a second pass
-      // through the 1024 map, and their silhouettes remain readable in the
-      // scene's normal lighting.
-      castsShadow: false,
+      // Every prop grounds the scene with a real shadow-map cast — parked
+      // cars included, so their silhouette shadows match the sun exactly
+      // like the houses' do.
+      castsShadow: true,
       // A parked car is fitted to the same cap its footprint was derived from,
       // so the art the kid sees is the box collision sweeps (FR2, FR9), and
       // seats on the kerb top rather than the ground. Not a building: it

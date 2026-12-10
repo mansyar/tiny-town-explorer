@@ -3,10 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VEHICLE_MODELS } from './assets/modelRegistry';
 import { createGame, type GameDeps } from './game';
 import { findPath } from './path/pathfinder';
-import { mountParkedShadows } from './town/parkedShadows';
 import { createTownGrid } from './town/townGrid';
 import { mountTown } from './town/townRenderer';
-import { mountTrafficShadows } from './traffic/trafficShadows';
 import { createVehicleActor } from './vehicle/vehicleActor';
 import { createVehicleMotor, facingOf } from './vehicle/vehicleMotor';
 import { VEHICLE_IDS } from './vehicle/vehicleSystem';
@@ -49,14 +47,6 @@ vi.mock('./vehicle/vehicleActor', async (importOriginal) => ({
 vi.mock('./path/pathfinder', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./path/pathfinder')>();
   return { ...actual, findPath: vi.fn(actual.findPath) };
-});
-vi.mock('./town/parkedShadows', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./town/parkedShadows')>();
-  return { ...actual, mountParkedShadows: vi.fn(actual.mountParkedShadows) };
-});
-vi.mock('./traffic/trafficShadows', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./traffic/trafficShadows')>();
-  return { ...actual, mountTrafficShadows: vi.fn(actual.mountTrafficShadows) };
 });
 
 /**
@@ -320,19 +310,22 @@ describe('createGame controller seam (Phase 2)', () => {
     const destination = { x: spawn.x + 3, z: spawn.z };
 
     motor.setPath({ waypoints: [destination], destination });
-    game.advance(0.05);
+    // The motor aligns before it drives, and only a driving frame sweeps —
+    // so run enough frames for the turn to settle and the sweep to read the
+    // wanderer feed (no blob-shadow sync reads it any more).
+    for (let frame = 0; frame < 40; frame += 1) {
+      game.advance(0.05);
+    }
 
     expect(onFootprints).toHaveBeenCalled();
   });
 
-  it('mounts cleanly when the town has no shadow quads', async () => {
-    vi.mocked(mountParkedShadows).mockReturnValueOnce(undefined);
-    vi.mocked(mountTrafficShadows).mockReturnValueOnce(undefined);
+  it('carries no blob-shadow slot: grounding is real shadow-map casts only', async () => {
     const game = createGame(deps());
     game.advance(0.016);
     await game.ready;
 
-    expect(game.world.trafficShadows).toBeUndefined();
+    expect('trafficShadows' in game.world).toBe(false);
     game.advance(0.016);
   });
 

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   createFireFx,
+  FLAME_COLOR,
+  FLAME_CORE_COLOR,
   FLAME_HEIGHT,
   flameFlicker,
   flameScale,
+  SMOKE_COLOR,
   SMOKE_SECONDS,
   smokeFrame,
 } from './fireFx';
@@ -69,6 +72,25 @@ describe('the smoke', () => {
     const frame = smokeFrame(-5);
     expect(frame.scale).toBeCloseTo(0.25);
     expect(frame.finished).toBe(false);
+  });
+});
+
+describe('the flame treatment (FR4 richness, material only)', () => {
+  it('carries a paler inner core inside the outer flame cone', () => {
+    const fire = createFireFx();
+    fire.setBursts(3, 4);
+    fire.update(1 / 60);
+    const core = fire.object.getObjectByName('fireFlameCore');
+    expect(core).toBeDefined();
+    expect(core?.parent?.name).toBe('fireFlame');
+    const material = (core as unknown as { material: { color: { getHex(): number } } })
+      .material;
+    expect(material.color.getHex()).toBe(FLAME_CORE_COLOR);
+    expect(FLAME_CORE_COLOR).not.toBe(FLAME_COLOR);
+  });
+
+  it('deepens the smoke a shade so it reads against sky and grass', () => {
+    expect(SMOKE_COLOR).toBe(0x9aa3ad);
   });
 });
 

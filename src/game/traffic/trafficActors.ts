@@ -3,7 +3,7 @@ import {
   ConeGeometry,
   Group,
   Mesh,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   Object3D,
   SphereGeometry,
 } from 'three';
@@ -20,8 +20,8 @@ import type { TrafficActorKind, TrafficPose } from './trafficSystem';
  *
  * Car Kit actors keep the existing fitted model path. The small creatures use
  * the same low-poly primitive language as the pond ducks: no new GLB, no tap
- * identity, and no real shadow-map casters because the shared traffic blobs
- * carry their grounding.
+ * identity, and real shadow-map casters on every mesh, so their grounding is
+ * the same sun-thrown cast shadow every other actor gets.
  */
 
 type CreatureKind = Extract<TrafficActorKind, 'cat' | 'rabbit'>;
@@ -64,7 +64,6 @@ export async function mountTrafficActors(
         fitLength: PARKED_CAR_FIT,
       },
     );
-    disableRealShadows(vehicleActor.object);
     actors.push({
       object: vehicleActor.object,
       sync: () => {
@@ -85,14 +84,24 @@ export async function mountTrafficActors(
 
 const CAT_BODY = 0xf29b55;
 const CAT_BELLY = 0xffd18a;
+const CREATURE_NOSE = 0xe87a7a;
 const RABBIT_BODY = 0xd9c7b0;
 const RABBIT_INNER_EAR = 0xf2a6a6;
 const CREATURE_EYE = 0x2b2b2b;
 
+/** Matte felt-like finish for fur: soft volume, no plastic shine. */
+const FUR_ROUGHNESS = 0.88;
+/** Slightly glossier finish so the eyes catch the sun at play distance. */
+const EYE_ROUGHNESS = 0.32;
+
+function furMaterial(color: number): MeshStandardMaterial {
+  return new MeshStandardMaterial({ color, roughness: FUR_ROUGHNESS, metalness: 0 });
+}
+
 /** One primitive of a creature, in the creature's local space. */
 interface CreaturePart {
   readonly geometry: SphereGeometry | ConeGeometry;
-  readonly material: MeshLambertMaterial;
+  readonly material: MeshStandardMaterial;
   readonly name: string;
   readonly position: readonly [number, number, number];
   readonly rotation?: readonly [number, number, number];
@@ -110,7 +119,7 @@ function buildCreature(name: string, parts: readonly CreaturePart[]): Group {
   const group = new Group();
   group.name = name;
   const byMaterial = new Map<
-    MeshLambertMaterial,
+    MeshStandardMaterial,
     { name: string; geometries: BufferGeometry[] }
   >();
 
@@ -146,6 +155,9 @@ function buildCreature(name: string, parts: readonly CreaturePart[]): Group {
     }
     const mesh = new Mesh(merged, material);
     mesh.name = bucket.name;
+    // Real casters: the creature's own silhouette is its grounding shadow.
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
 
@@ -154,9 +166,18 @@ function buildCreature(name: string, parts: readonly CreaturePart[]): Group {
 
 /** A low-poly cat facing +z, the town's heading convention. */
 function createCat(): Group {
-  const bodyMaterial = new MeshLambertMaterial({ color: CAT_BODY });
-  const bellyMaterial = new MeshLambertMaterial({ color: CAT_BELLY });
-  const eyeMaterial = new MeshLambertMaterial({ color: CREATURE_EYE });
+  const bodyMaterial = furMaterial(CAT_BODY);
+  const bellyMaterial = furMaterial(CAT_BELLY);
+  const noseMaterial = new MeshStandardMaterial({
+    color: CREATURE_NOSE,
+    roughness: 0.5,
+    metalness: 0,
+  });
+  const eyeMaterial = new MeshStandardMaterial({
+    color: CREATURE_EYE,
+    roughness: EYE_ROUGHNESS,
+    metalness: 0,
+  });
   const parts: CreaturePart[] = [
     {
       name: 'cat-body',
@@ -184,6 +205,13 @@ function createCat(): Group {
       position: [0, 0.11, -0.12],
       rotation: [Math.PI / 2.6, 0, 0],
     },
+    {
+      name: 'cat-nose',
+      geometry: new SphereGeometry(0.011, 6, 4),
+      material: noseMaterial,
+      position: [0, 0.148, 0.157],
+      scale: [1.3, 0.7, 0.6],
+    },
   ];
 
   for (const side of [-1, 1]) {
@@ -194,6 +222,13 @@ function createCat(): Group {
         geometry: new ConeGeometry(0.028, 0.07, 5),
         material: bodyMaterial,
         position: [side * 0.045, 0.225, 0.085],
+        rotation: [0, 0, side * -0.18],
+      },
+      {
+        name: `cat-ear-inner-${suffix}`,
+        geometry: new ConeGeometry(0.015, 0.045, 5),
+        material: bellyMaterial,
+        position: [side * 0.045, 0.22, 0.094],
         rotation: [0, 0, side * -0.18],
       },
       {
@@ -216,9 +251,13 @@ function createCat(): Group {
 
 /** A low-poly rabbit facing +z, with tall ears that read at play distance. */
 function createRabbit(): Group {
-  const bodyMaterial = new MeshLambertMaterial({ color: RABBIT_BODY });
-  const earMaterial = new MeshLambertMaterial({ color: RABBIT_INNER_EAR });
-  const eyeMaterial = new MeshLambertMaterial({ color: CREATURE_EYE });
+  const bodyMaterial = furMaterial(RABBIT_BODY);
+  const earMaterial = furMaterial(RABBIT_INNER_EAR);
+  const eyeMaterial = new MeshStandardMaterial({
+    color: CREATURE_EYE,
+    roughness: EYE_ROUGHNESS,
+    metalness: 0,
+  });
   const parts: CreaturePart[] = [
     {
       name: 'rabbit-body',
@@ -239,6 +278,13 @@ function createRabbit(): Group {
       material: bodyMaterial,
       position: [0, 0.12, -0.13],
     },
+    {
+      name: 'rabbit-nose',
+      geometry: new SphereGeometry(0.011, 6, 4),
+      material: earMaterial,
+      position: [0, 0.168, 0.148],
+      scale: [1.3, 0.7, 0.6],
+    },
   ];
 
   for (const side of [-1, 1]) {
@@ -247,8 +293,15 @@ function createRabbit(): Group {
       {
         name: `rabbit-ear-${suffix}`,
         geometry: new ConeGeometry(0.027, 0.16, 6),
-        material: earMaterial,
+        material: bodyMaterial,
         position: [side * 0.035, 0.29, 0.075],
+        rotation: [0, 0, side * -0.12],
+      },
+      {
+        name: `rabbit-ear-inner-${suffix}`,
+        geometry: new ConeGeometry(0.015, 0.11, 6),
+        material: earMaterial,
+        position: [side * 0.035, 0.285, 0.086],
         rotation: [0, 0, side * -0.12],
       },
       {
@@ -273,7 +326,6 @@ function createRabbit(): Group {
 /** Creates a visual-only primitive actor and keeps its pose in sync. */
 function createCreatureActor(kind: CreatureKind, pose: TrafficPose): MountedActor {
   const object = kind === 'cat' ? createCat() : createRabbit();
-  disableRealShadows(object);
   const phase = kind === 'cat' ? 0 : 1.4;
   let time = 0;
 
@@ -294,10 +346,4 @@ function createCreatureActor(kind: CreatureKind, pose: TrafficPose): MountedActo
       object.scale.set(spread, squash, spread);
     },
   };
-}
-
-function disableRealShadows(object: Group): void {
-  object.traverse((node) => {
-    node.castShadow = false;
-  });
 }

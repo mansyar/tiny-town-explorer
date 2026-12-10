@@ -9,7 +9,7 @@
  */
 
 import type { Object3D } from 'three';
-import { ConeGeometry, Group, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+import { ConeGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 import type { TownGrid } from './townGrid';
 
 /** Body yellow — the kit family's warm yellow swatch. */
@@ -36,9 +36,24 @@ function createDuck(): Object3D {
   const group = new Group();
   group.name = 'duck';
 
-  const yellow = new MeshLambertMaterial({ color: DUCK_COLOR });
-  const bill = new MeshLambertMaterial({ color: DUCK_BEAK_COLOR });
-  const eye = new MeshLambertMaterial({ color: DUCK_EYE_COLOR });
+  // Standard materials with a soft toy sheen: matte feathers, a satin bill,
+  // and glossy eyes. Geometry and colours are unchanged, so the flock's
+  // silhouette and spots on the pond tile stay exactly as authored.
+  const yellow = new MeshStandardMaterial({
+    color: DUCK_COLOR,
+    roughness: 0.68,
+    metalness: 0,
+  });
+  const bill = new MeshStandardMaterial({
+    color: DUCK_BEAK_COLOR,
+    roughness: 0.5,
+    metalness: 0,
+  });
+  const eye = new MeshStandardMaterial({
+    color: DUCK_EYE_COLOR,
+    roughness: 0.3,
+    metalness: 0,
+  });
 
   const body = new Mesh(new SphereGeometry(0.055, 8, 6), yellow);
   body.name = 'duck-body';
@@ -70,6 +85,14 @@ function createDuck(): Object3D {
     dot.position.set(0.08, 0.11, side * 0.02);
     group.add(dot);
   }
+
+  // Real casters: the duck's own silhouette grounds it on the pond edge.
+  group.traverse((node) => {
+    if (node instanceof Mesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
 
   return group;
 }

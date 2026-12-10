@@ -1,0 +1,110 @@
+{
+  "prefix": "before",
+  "viewport": "1500x1050",
+  "dpr": 1,
+  "ready": {
+    "hud": 7,
+    "canvas": true
+  },
+  "freshSpawn": {
+    "name": "fresh-spawn",
+    "sampleCount": 11,
+    "firstFrame": 1,
+    "lastFrame": 11,
+    "peakTriangles": 51367,
+    "averageTriangles": 50923,
+    "peakCalls": 181,
+    "averageCalls": 180.45454545454547,
+    "context": {
+      "focusX": -1.5,
+      "focusZ": -2.5,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAtSpawn": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  },
+  "images": [
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-1-before-fresh-spawn.png",
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-1-before-junction.png"
+  ],
+  "tapAttempt0": {
+    "focus": {
+      "x": -1.5,
+      "z": -2.5
+    },
+    "screen": {
+      "x": 609.757155064668,
+      "y": 1120.0000000000002
+    }
+  },
+  "tapAttempt1": {
+    "focus": {
+      "x": 0.7197040174781614,
+      "z": 3.4636685811798205
+    },
+    "screen": {
+      "x": 1134.8213968152575,
+      "y": 308.48221729975006
+    }
+  },
+  "transit": {
+    "name": "transit",
+    "sampleCount": 232,
+    "firstFrame": 1,
+    "lastFrame": 232,
+    "peakTriangles": 64054,
+    "averageTriangles": 49627.44827586207,
+    "peakCalls": 276,
+    "averageCalls": 195.65086206896552,
+    "context": {
+      "focusX": -1.5,
+      "focusZ": -2.5,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "junctionArrivalContext": {
+    "focusX": 1.3050179221038571,
+    "focusZ": 0.7239743760212712,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "junction": {
+    "name": "junction",
+    "sampleCount": 8,
+    "firstFrame": 1,
+    "lastFrame": 8,
+    "peakTriangles": 57422,
+    "averageTriangles": 56031,
+    "peakCalls": 265,
+    "averageCalls": 256.375,
+    "context": {
+      "focusX": 1.304786044191535,
+      "focusZ": 0.7253903712716796,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAtJunction": {
+    "meshes": 364,
+    "visibleMeshes": 305,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49889
+  }
+}

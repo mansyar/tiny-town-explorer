@@ -10,7 +10,13 @@
 
 import { Mesh, type MeshBasicMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createHeartMarker, createPawMarker } from './puppyMarker';
+import {
+  createHeartMarker,
+  createPawMarker,
+  HEART_HIGHLIGHT_COLOR,
+  PAW_COLOR,
+  PAW_TOE_COLOR,
+} from './puppyMarker';
 
 /** Every mesh inside a marker's object graph. */
 function meshesOf(object: {
@@ -68,5 +74,31 @@ describe('the heart marker (FR9)', () => {
     for (const mesh of meshesOf(heart.object)) {
       expect((mesh.material as MeshBasicMaterial).depthTest, mesh.name).toBe(true);
     }
+  });
+});
+
+describe('the marker treatment (FR4 richness, material only)', () => {
+  it('paints the paw two-tone: tan pad, deeper toes', () => {
+    const paw = createPawMarker();
+    const pad = paw.object.getObjectByName('pawPrint-pad') as unknown as {
+      material: { color: { getHex(): number } };
+    };
+    const toe = paw.object.getObjectByName('pawPrint-toe-0') as unknown as {
+      material: { color: { getHex(): number } };
+    };
+    expect(pad).toBeDefined();
+    expect(toe).toBeDefined();
+    expect(pad.material.color.getHex()).toBe(PAW_COLOR);
+    expect(toe.material.color.getHex()).toBe(PAW_TOE_COLOR);
+    expect(PAW_TOE_COLOR).not.toBe(PAW_COLOR);
+  });
+
+  it('lifts the heart with a pale highlight lobe', () => {
+    const heart = createHeartMarker();
+    const highlight = heart.object.getObjectByName('puppyHeart-highlight') as unknown as {
+      material: { color: { getHex(): number } };
+    };
+    expect(highlight).toBeDefined();
+    expect(highlight.material.color.getHex()).toBe(HEART_HIGHLIGHT_COLOR);
   });
 });
