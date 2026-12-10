@@ -88,3 +88,17 @@
 - [x] **P4.T3: Evidence and behavior audits** — covers: FR-6, FR-7
   - [x] **P4.T3.1: Audit committed media sizes per phase (bounded growth verified)**
   - [x] **P4.T3.2: Diff review confirming no gameplay/FSM/input/timing/layout changes**
+
+## Fix Round 1: conductor-review findings R-01..R-08
+
+- **Goal:** Resolve every resolvable review finding (PASS WITH FINDINGS, 3 medium + 5 low) without touching frozen contracts.
+- **Depends on:** Phase 4
+- **Covers:** FR-1, FR-2, AC-1, AC-2, AC-4 (findings R-01..R-08 in `review.md`)
+- **Touches:** `src/game/town/townLayout.ts`, `src/game/town/townLayout.test.ts`, `src/game/assets/modelRegistry.ts`, `src/game/assets/modelRegistry.test.ts`, `src/game/town/townMounting.ts`, `src/assets/kits/README.md`, `src/game/vehicle/vehicleActor.ts`, `src/game/vehicle/vehicleActor.test.ts`, `src/game/town/townRenderer.ts`, `src/game/town/townRenderer.test.ts`, `conductor/tracks/20261210-fidelity-pass-2/verification/phase-2.md`, `conductor/tracks/20261210-fidelity-pass-2/review.md`
+- **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
+- **Status:** in_progress
+
+- [ ] **FR1.1: R-01 relocate park planters clear of slots/spots + AABB clearance test**
+- [ ] **FR1.2: R-02 non-circular admission (explicit measurement required, gate wired in townMounting, README corrected) + fabricated-unmeasured test**
+- [ ] **FR1.3: R-03 vehicle finish enrichment (paint/glass/hub/detail) + finish test**
+- [ ] **FR1.4: R-04..R-08 low fixes (phase-2 honesty note, JSDoc, authored kit label, hashed-name regex, powerPole assertion) + tests**
