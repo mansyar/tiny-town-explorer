@@ -30,7 +30,7 @@ Acceptance-sweep evidence commands (all read-only):
 
 | Check | Result |
 |---|---|
-| Interface-block diff vs track base (comments stripped, `GameAudio`…`Game` + blank lines removed) | 115 code lines base = 115 head, `equal True`, no diff; `createGame(deps: GameDeps): Game` signature identical |
+| Interface-block diff vs track base (comments stripped, `GameAudio`…`Game` + blank lines removed) | 114 code lines base = 114 head, `equal True`, no diff; `createGame(deps: GameDeps): Game` signature identical |
 | `git diff <track-base> -- src/main.ts` | Empty — `src/main.ts` untouched |
 | `git diff <track-base> HEAD --name-only --diff-filter=AM -- "*test*"` | Empty — zero test files added/modified across the track, so zero import-path edits to list |
 | `(Get-Content src/game/game.ts).Count` | 781 lines (≤ 850) |
@@ -43,7 +43,7 @@ Acceptance-sweep evidence commands (all read-only):
 |---|---|---|---|
 | AC-1 | Full gate passes | `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build` exited 0 in one foreground run (935/935 tests) | Pass |
 | AC-2 | `game.ts` ≤ 850 lines; `createGame` has no mission/input/FX/mount setup blocks (assembly + frame tick only) | 781 lines; grep shows only the five `create*` seam constructions and no runtime mission/input/FX/mount builder calls. Remaining coordinator code is the `world` mirror, the deliberate load/commit/restore vehicle ports and `selectVehicle`/`callErrandNow` edges (Phases 1/4 design), coordinator-owned world objects tests spy on (`world.fx`/`world.sun`), and the frame tick | Pass |
-| AC-3 | Public interface signatures unchanged (`Game`, `GameDeps`, `GameWorld`, `GameAudio`, `GameHud`, `GameScene`, `GameCamera`, `GameCalmGap`, `createGame(deps)`) | Interface-block extraction vs track base `bd79e44`: 115 code lines both sides, equal, `createGame` signature identical. Phase-6 interface edits rewrote doc comments only | Pass |
+| AC-3 | Public interface signatures unchanged (`Game`, `GameDeps`, `GameWorld`, `GameAudio`, `GameHud`, `GameScene`, `GameCamera`, `GameCalmGap`, `createGame(deps)`) | Interface-block extraction vs track base `bd79e44`: 114 code lines both sides, equal, `createGame` signature identical. Phase-6 interface edits rewrote doc comments only | Pass |
 | AC-4 | Tests pass with zero logic edits; import-path edits listed | 935/935 pass; `git diff <track-base> HEAD --name-only --diff-filter=AM -- "*test*"` is empty — no test file was modified anywhere in the track, so there are no import-path edits to list | Pass |
 | AC-5 | Line coverage ≥ 90%, coverage gate exits 0 | Overall lines 91.74% (2879/3138) in `pnpm test:coverage`, exit 0 (baseline at track start 91.65%) | Pass |
 | AC-6 | `src/main.ts` untouched | `git diff <track-base> -- src/main.ts` empty at head and after Phase 6 | Pass |

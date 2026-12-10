@@ -5,7 +5,7 @@ import { createFxAudioWiring } from './feedback/fxAudioWiring';
 import type { createPondWatcher } from './feedback/pondSplash';
 import { createTargetRing } from './feedback/targetRing';
 import { createInputRouting } from './input/inputRouting';
-import type { createFireFx } from './mission/fireFx';
+import { createFireFx } from './mission/fireFx';
 import type { createFireMission } from './mission/fireMission';
 import type { createFirePacer } from './mission/firePacer';
 import { createHelperHand } from './mission/helperHand';
@@ -314,6 +314,10 @@ export function createGame(deps: GameDeps): Game {
   // seam below. None of it waits on the models, so the loop can tick it from
   // the first frame.
   const hand = createHelperHand();
+  // The fire the first mission draws: built and added here, first of the
+  // three, exactly where it always was — the mission seam only ticks it.
+  const fire = createFireFx();
+  scene.add(fire.object);
   const helperTrace = createHelperTrace();
   scene.add(helperTrace.object);
   // The town's own applause: a smiling sun that comes out when a fire is out.
@@ -382,6 +386,7 @@ export function createGame(deps: GameDeps): Game {
     fx,
     ring,
     sun,
+    fire,
     vehicleRequests,
     spawn,
     carPosition: () => carPosition(),

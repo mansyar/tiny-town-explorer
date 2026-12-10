@@ -6,7 +6,7 @@ import type { TownGrid } from '../town/townGrid';
 import type { Vec2 } from '../town/townTypes';
 import type { VehicleRequests } from '../vehicle/vehicleRequests';
 import type { AbilityEvent, VehicleId } from '../vehicle/vehicleSystem';
-import { createFireFx } from './fireFx';
+import type { FireFx } from './fireFx';
 import {
   createFireMission,
   distanceBetween,
@@ -108,6 +108,8 @@ export interface MissionWiringDeps {
   readonly fx: Pick<AbilityFx, 'burst'>;
   readonly ring: Pick<TargetRing, 'show'>;
   readonly sun: Pick<SunFxLike, 'hide'>;
+  /** The fire FX, built and added by the coordinator in its original place. */
+  readonly fire: FireFx;
   /** Serialized vehicle replacement, owned by the coordinator's vehicle seam. */
   readonly vehicleRequests: Pick<VehicleRequests, 'requestVehicle'>;
   /** Where the car spawns: the session's pre-frame position. */
@@ -133,7 +135,7 @@ interface SunFxLike {
 export interface MissionWiring {
   readonly mission: ReturnType<typeof createFireMission>;
   readonly pacer: ReturnType<typeof createFirePacer>;
-  readonly fire: ReturnType<typeof createFireFx>;
+  readonly fire: FireFx;
   readonly fireCelebration: ReturnType<typeof createCelebration>;
   readonly orderCelebration: ReturnType<typeof createCelebration>;
   readonly parkCelebration: ReturnType<typeof createCelebration>;
@@ -160,8 +162,6 @@ export interface MissionWiring {
   activate(id: VehicleId): void;
   /** Lets the shared calm gap decide whose turn it is, one spawn per frame. */
   tickPacers(delta: number): void;
-  /** The errand bell's answer: mark the calm gap due, with its ding. */
-  callErrandNow(): void;
   /** Puts a fire on a lot: mission state, visual and alarm in one step. */
   lightFire(houseId: string): boolean;
   /** Opens an order at a lot: mission state and cone icon in one step. */
@@ -211,14 +211,16 @@ export function createMissionWiring(deps: MissionWiringDeps): MissionWiring {
     fx,
     ring,
     sun,
+    fire,
     vehicleRequests,
     spawn,
   } = deps;
 
   // The missions need the town's lots, which the grid already holds: a pacer
-  // that decides when a fire is due and where, the state machine that owns it,
-  // and the fire they draw. None of it waits on the models, so the loop can
-  // tick it from the first frame.
+  // that decides when a fire is due and where, and the state machine that
+  // owns it. None of it waits on the models, so the loop can tick it from
+  // the first frame. (The fire they draw arrives through deps: the
+  // coordinator builds it first, where it always was.)
   const mission = createFireMission();
   // Both pacers choose from the same lots. They never have to avoid each
   // other's pick, because the two missions never run at once.
@@ -227,8 +229,6 @@ export function createMissionWiring(deps: MissionWiringDeps): MissionWiring {
     position: house.position,
   }));
   const pacer = createFirePacer({ houses: houseLots });
-  const fire = createFireFx();
-  scene.add(fire.object);
 
   // The town's own applause, one per mission: a smiling sun that comes out
   // when a fire is out, and its kin for the order, the clean-up and the pup.
@@ -842,21 +842,6 @@ export function createMissionWiring(deps: MissionWiringDeps): MissionWiring {
   }
 
   /**
-   * The errand bell was pressed. Synchronous on purpose, the same way a vehicle
-   * switch answers its tap: nothing here awaits, because the answer a child can
-   * hear has to land in the same turn as the finger. The errand itself arrives
-   * next frame, out of `tickPacers`.
-   */
-  function callErrandNow(): void {
-    // Answered here and not where the errand starts. A ding in `tickPacers`
-    // would sound for every errand in the town, including the ones the town
-    // offered by itself, and a child who asked has to be able to hear that the
-    // ask is what they heard.
-    audio.ding();
-    rotation.callNow();
-  }
-
-  /**
    * The ability button — also the helper hand's siren demo (FR12), so one
    * code path presses it whoever pressed. Each cast sounds and shows itself
    * through the events below; the siren event's second job is answering the
@@ -946,7 +931,6 @@ export function createMissionWiring(deps: MissionWiringDeps): MissionWiring {
     session,
     activate,
     tickPacers,
-    callErrandNow,
     lightFire,
     lightOrder,
     startPark,
