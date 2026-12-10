@@ -5,5 +5,5 @@ and leaves this file, keeping its specification, plan, and git notes.
 
 ---
 
-- [~] **Track: Add CI Pipeline** — [20261210-add-ci-pipeline](./tracks/20261210-add-ci-pipeline/index.md) — chore — high
+- [x] **Track: Add CI Pipeline** — [20261210-add-ci-pipeline](./archive/20261210-add-ci-pipeline/index.md) — chore — high
 
