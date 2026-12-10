@@ -35,17 +35,17 @@
 - **Covers:** FR-2, FR-5, FR-7, AC-2, AC-5, AC-7
 - **Touches:** `src/game/town/townRenderer.ts`, `src/game/town/townRenderer.test.ts`, `src/game/town/townLayout.ts`, `src/game/assets/modelRegistry.ts`, `src/game/assets/modelLibrary.ts`, `src/assets/kits/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P2.T1: Admit and prepare town assets** — covers: FR-5
-  - [ ] **P2.T1.1: Record provenance/license and measured extents/fit for every added authored/external asset**
-  - [ ] **P2.T1.2: Register admitted assets so they ship in the offline precache**
-- [ ] **P2.T2: Craft town materials and surfaces** — covers: FR-2
-  - [ ] **P2.T2.1: Richen roads/kerbs/ground with texture, gradient, or material variation**
-  - [ ] **P2.T2.2: Richen houses/shop/park/pond/props surfacing and detail**
-- [ ] **P2.T3: Verify town-detail views and tests** — covers: FR-2
-  - [ ] **P2.T3.1: Capture before/after spawn, junction, park, pond, and shop views**
-  - [ ] **P2.T3.2: Run town test suites and confirm layout/seating contracts unchanged**
+- [x] **P2.T1: Admit and prepare town assets** - covers: FR-5
+  - [x] **P2.T1.1: Record provenance/license and measured extents/fit for every added authored/external asset**
+  - [x] **P2.T1.2: Register admitted assets so they ship in the offline precache**
+- [x] **P2.T2: Craft town materials and surfaces** - covers: FR-2
+  - [x] **P2.T2.1: Richen roads/kerbs/ground with texture, gradient, or material variation**
+  - [x] **P2.T2.2: Richen houses/shop/park/pond/props surfacing and detail**
+- [x] **P2.T3: Verify town-detail views and tests** - covers: FR-2
+  - [x] **P2.T3.1: Capture before/after spawn, junction, park, pond, and shop views**
+  - [x] **P2.T3.2: Run town test suites and confirm layout/seating contracts unchanged**
 
 ## Phase 3: Vehicles & Ambient Actors
 
