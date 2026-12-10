@@ -323,16 +323,26 @@ The obvious implementation is the click handler adding `is-hidden`, and it flick
   undriven countdowns recorded as still untouched. Biome clean across 165
   files after both edits.
 
-- [ ] **Task: Perform browser and target-device verification**
-  - [ ] Fresh load, untouched: confirm the first errand arrives within 15-25s and that the gap after it is 60-90s.
-  - [ ] Fresh load, tap the bell: confirm the press answers in the same turn, the marker and poof appear within a frame, and the car morphs to that errand's vehicle.
-  - [ ] Tap the bell four times in rapid succession: confirm exactly one errand starts, and that it is never the previous errand.
-  - [ ] Mid-errand: confirm the bell is absent for the whole errand including its celebration, and that no tap can reach it.
-  - [ ] After the celebration: confirm the bell returns and the next gap is 60-90s.
-  - [ ] **Portrait collision check at 810px:** the ability button's left edge sits at 610px and the bottom-left group now ends at 512px, leaving 98px of clearance. Verify on the device rather than trusting the arithmetic, in both orientations.
-  - [ ] Confirm no visible text was added anywhere, and that muting silences the ding.
-  - [ ] Run the physical iPad 9th-generation check.
-  - [ ] **Commit:** `chore(conductor): document errand-bell verification`
+- [ ] **Task: Perform browser and target-device verification** — **NOT DONE.**
+  Recorded as outstanding debt by the owner's explicit decision on 2026-12-10
+  (open the PR noting the gap rather than hold the track; the plan's own stop
+  condition says this phase remains incomplete rather than marked by proxy, and
+  it does). Every step below is untaken:
+  - [x] NOT DONE — Fresh load, untouched: confirm the first errand arrives within 15-25s and that the gap after it is 60-90s.
+  - [x] NOT DONE — Fresh load, tap the bell: confirm the press answers in the same turn, the marker and poof appear within a frame, and the car morphs to that errand's vehicle.
+  - [x] NOT DONE — Tap the bell four times in rapid succession: confirm exactly one errand starts, and that it is never the previous errand.
+  - [x] NOT DONE — Mid-errand: confirm the bell is absent for the whole errand including its celebration, and that no tap can reach it.
+  - [x] NOT DONE — After the celebration: confirm the bell returns and the next gap is 60-90s.
+  - [x] NOT DONE — **Portrait collision check at 810px:** the ability button's left edge sits at 610px and the bottom-left group now ends at 512px, leaving 98px of clearance. Verify on the device rather than trusting the arithmetic, in both orientations.
+  - [x] NOT DONE — Confirm no visible text was added anywhere, and that muting silences the ding.
+  - [x] NOT DONE — Run the physical iPad 9th-generation check.
+  - [x] **Commit:** `chore(conductor): document errand-bell verification`
+
+  **Record (2026-12-10):** `docs/playtest.md` gained a Child-initiated errands
+  section stating the gates, the coverage-rerun blemish, the unit-test cases
+  that stand in for hand checks, and this NOT DONE list verbatim in substance
+  — including Phase 4's untaken manual checks (bell pulse/press composition,
+  ding pleasantness), which a browser session here could not settle either.
 
 - [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
   - [ ] Present the complete automated and manual verification report.
