@@ -73,14 +73,14 @@
 - **Covers:** FR-4, FR-7, AC-4, AC-7
 - **Touches:** `src/game/feedback/{abilityFx,targetRing,pondSplash}.ts*`, `src/game/mission/{fireFx,parkLitterFx,puppyFx,puppyMarker,orderMarker,helperTrace,sunFx,missionMarkers}.ts*`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P4.T1: Richen ability and mission FX materials** — covers: FR-4
-  - [ ] **P4.T1.1: Craft flame/smoke/splash/sparkle/confetti treatment (material/color only — no timing or intensity-behavior change)**
-  - [ ] **P4.T1.2: Confirm celebration and ability beats keep identical pacing and hooks**
-- [ ] **P4.T2: Richen markers and helper visuals** — covers: FR-4
-  - [ ] **P4.T2.1: Craft target-ring, order-marker, puppy-marker, helper-trace, and sun treatment**
-  - [ ] **P4.T2.2: Confirm every marker stays readable at 48px against the richest backgrounds**
-- [ ] **P4.T3: Verify FX/marker views and tests** — covers: FR-4
-  - [ ] **P4.T3.1: Capture before/after mission/FX views (fire, order, litter, puppy, helper)**
-  - [ ] **P4.T3.2: Run FX/marker suites and confirm no timing/behavior diffs**
+- [x] **P4.T1: Richen ability and mission FX materials** - covers: FR-4
+  - [x] **P4.T1.1: Craft flame/smoke/splash/sparkle/confetti treatment (material/color only - no timing or intensity-behavior change)**
+  - [x] **P4.T1.2: Confirm celebration and ability beats keep identical pacing and hooks**
+- [x] **P4.T2: Richen markers and helper visuals** - covers: FR-4
+  - [x] **P4.T2.1: Craft target-ring, order-marker, puppy-marker, helper-trace, and sun treatment**
+  - [x] **P4.T2.2: Confirm every marker stays readable at 48px against the richest backgrounds**
+- [x] **P4.T3: Verify FX/marker views and tests** - covers: FR-4
+  - [x] **P4.T3.1: Capture before/after mission/FX views (fire, order, litter, puppy, helper)**
+  - [x] **P4.T3.2: Run FX/marker suites and confirm no timing/behavior diffs**
