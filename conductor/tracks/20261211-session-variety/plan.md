@@ -59,15 +59,19 @@
 - **Covers:** FR-5, FR-6, AC-4
 - **Touches:** `src/game/town/pondDucks.ts`, `src/game/town/pondDucks.test.ts`, `src/game/town/townMounting.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Seeded pond ducks** — covers: FR-5
-  - [ ] **P3.T1.1: Optional seed parameter on `createPondDucks`** (unseeded behavior unchanged)
-  - [ ] **P3.T1.2: Mounting passes the session-derived duck seed**
-- [ ] **P3.T2: Duck variation tests** — covers: FR-5
-  - [ ] **P3.T2.1: Different seeds → different starts/paths; same seed → identical**
-- [ ] **P3.T3: Stability assertions** — covers: FR-6
-  - [ ] **P3.T3.1: Grid/layout and texture outputs identical across seeds** (equality assertions; existing golden suites green)
+- [x] **P3.T1: Seeded pond ducks** — covers: FR-5
+  - [x] **P3.T1.1: Optional seed parameter on `createPondDucks`** (unseeded behavior unchanged)
+  - [x] **P3.T1.2: Mounting passes the session-derived duck seed**
+- [x] **P3.T2: Duck variation tests** — covers: FR-5
+  - [x] **P3.T2.1: Different seeds → different starts/paths; same seed → identical**
+- [x] **P3.T3: Stability assertions** — covers: FR-6
+  - [x] **P3.T3.1: Grid/layout and texture outputs identical across seeds** (equality assertions; existing golden suites green)
+
+**Result:** verified — guard `ok:true`; outside-touches `townLayout.test.ts` justified (FR-6 lock lives beside the Phase 2 seeded describe). Ducks seeded in edge band radius 0.22–0.38; mounting threads seeded plan + duck salt 4; no existing test weakened. Gate green: check, typecheck, coverage 1023 passed (workflow fallback), build, budgets report-only.
+**Evidence:** conductor/tracks/20261211-session-variety/verification/phase-3.md
+**Checkpoint:** 5465ede
 
 <!--
 The primary appends after acceptance:
