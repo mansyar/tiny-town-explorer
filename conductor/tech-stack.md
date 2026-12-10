@@ -443,6 +443,18 @@ errand.
 - **Biome 2.5** — single fast tool for lint + format (replaces the
   ESLint + Prettier pair); integrates with the Vite workflow.
 
+## CI (added 2026-12-10)
+- **GitHub Actions** (`.github/workflows/ci.yml`) runs on PRs to `main` and
+  pushes to `main`: Node 24 + pnpm 12.4.1 (from `packageManager`),
+  `pnpm install --frozen-lockfile`, then the local gate in order —
+  `pnpm check` → `pnpm typecheck` → `pnpm test:coverage` → `pnpm build` →
+  `pnpm check:budgets`. No secrets; coverage summary lands in the job log.
+- **Build budgets** (`scripts/check-budgets.mjs`, run locally via
+  `pnpm check:budgets` after a build): dist total, precache entries, and
+  precache KiB, initialized from the measured `main` build with ≤10%
+  headroom (dist 4600 KiB, entries 53, precache 4600 KiB). Tighten when a
+  build comes in well under.
+
 ## Assets
 - **Kenney CC0:** Toy Car Kit (the slice's stand-in box truck; its track
   pieces are *not* road paving — see the measurement note below), City Kit
