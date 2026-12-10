@@ -156,12 +156,13 @@ function createLights(): {
   const lights = new Group();
   lights.name = 'lights';
 
-  // Fill kept deliberately lower than the sun so cast shadows stay readable
-  // against the pastel ground without turning into hard black shapes.
-  const ambient = new HemisphereLight(0xcfe8ff, 0x9fd39f, 1.1);
+  // Fill kept deliberately well below the sun so shaded faces model volume
+  // and cast shadows ground objects, while the renderer's neutral tone
+  // mapping (see main.ts) keeps the pastels from washing out.
+  const ambient = new HemisphereLight(0xcfe8ff, 0x9fd39f, 0.65);
   ambient.name = 'hemisphereLight';
 
-  const sun = new DirectionalLight(0xfff2d8, 2.6);
+  const sun = new DirectionalLight(0xfff2d8, 3);
   sun.name = 'sunLight';
   sun.position.set(SUN_POSITION.x, SUN_POSITION.y, SUN_POSITION.z);
   sun.castShadow = true;

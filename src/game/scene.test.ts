@@ -36,13 +36,27 @@ describe('createScene', () => {
   it('adds hemisphere bounce plus a shadow-casting sun from above', () => {
     const { scene, dispose } = createScene();
 
-    expect(scene.getObjectByName('hemisphereLight')).toBeInstanceOf(HemisphereLight);
+    const hemi = scene.getObjectByName('hemisphereLight');
+    expect(hemi).toBeInstanceOf(HemisphereLight);
+    if (hemi instanceof HemisphereLight) {
+      // Fill deliberately well below the sun so shaded faces model volume
+      // and cast shadows ground objects instead of washing out (FR-1).
+      expect(hemi.intensity).toBe(0.65);
+      expect(hemi.color.getHex()).toBe(0xcfe8ff);
+      expect(hemi.groundColor.getHex()).toBe(0x9fd39f);
+    }
 
     const sun = scene.getObjectByName('sunLight');
     expect(sun).toBeInstanceOf(DirectionalLight);
     if (sun instanceof DirectionalLight) {
+      expect(sun.intensity).toBe(3);
+      expect(sun.color.getHex()).toBe(0xfff2d8);
       expect(sun.position.y).toBeGreaterThan(0);
       expect(sun.castShadow).toBe(true);
+      expect(sun.shadow.mapSize.x).toBe(1024);
+      expect(sun.shadow.mapSize.y).toBe(1024);
+      expect(sun.shadow.bias).toBe(-0.0005);
+      expect(sun.shadow.normalBias).toBe(0.02);
       // Shadow frustum is deliberately wider than the ~5.3-unit camera view,
       // while staying tight enough to exclude distant town casters.
       expect(sun.shadow.camera.right).toBe(5.5);
