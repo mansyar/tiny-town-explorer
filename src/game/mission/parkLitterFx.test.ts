@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createTownGrid } from '../town/townGrid';
 import { spawnParkLitter } from './parkLitter';
 import {
+  CALM_LITTER_BOUNCE_SHARE,
   createCrumpledPaper,
   createLitterField,
   createTiedBag,
@@ -141,5 +142,34 @@ describe('the litter treatment (FR4 richness, material only)', () => {
         expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
       });
     }
+  });
+});
+
+describe('calm motion (FR-5)', () => {
+  /** The tallest lift any piece reaches over one full bounce cycle. */
+  function peakLift(field: LitterField): number {
+    let peak = 0;
+    for (let step = 0; step < 44; step += 1) {
+      field.update(1.1 / 44);
+      peak = Math.max(peak, ...heights(field));
+    }
+    return peak;
+  }
+
+  it('bobs a third as high, on the same period', () => {
+    const lively = createLitterField(pieces);
+    const calm = createLitterField(pieces);
+    calm.setCalm(true);
+    const livelyPeak = peakLift(lively);
+    const calmPeak = peakLift(calm);
+    expect(livelyPeak).toBeGreaterThan(0);
+    // Both rest on the same surface; only the lift above it shrinks.
+    const surface = Math.min(...heights(lively));
+    expect(calmPeak - surface).toBeCloseTo(
+      (livelyPeak - surface) * CALM_LITTER_BOUNCE_SHARE,
+      3,
+    );
+    lively.dispose();
+    calm.dispose();
   });
 });

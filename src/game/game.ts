@@ -227,6 +227,13 @@ export interface Game {
   /** The parent panel's helper toggle: the hand helps, or stays out of it. */
   setHelperEnabled(enabled: boolean): void;
   /**
+   * The parent panel's calm toggle (or the OS reduced-motion default until a
+   * choice is saved): celebrations are damped everywhere they are thrown —
+   * bursts, washes, the sun, the fire's smoke and the litter bounce — on
+   * unchanged schedules.
+   */
+  setCalmEnabled(enabled: boolean): void;
+  /**
    * The registry pass for one frame: it records the car's position and gives
    * every mission its turn in registration order.
    */
@@ -356,6 +363,8 @@ export function createGame(deps: GameDeps): Game {
   const townMounting = createTownMounting({ grid, spawn, scene, fleet });
 
   let abilityBusy = false;
+  /** Calm motion, as last told by the edge; fields built under it inherit it. */
+  let calmEnabled = false;
   // Session state lives with its seam: mission-round state in the mission
   // wiring below, tap intent/demo state in the input routing built after it.
   // Serialized actor replacement lives behind the vehicle-requests seam: the
@@ -385,6 +394,7 @@ export function createGame(deps: GameDeps): Game {
     ring,
     sun,
     fire,
+    calmEnabled: () => calmEnabled,
     vehicleRequests,
     spawn,
     carPosition: () => carPosition(),
@@ -761,6 +771,13 @@ export function createGame(deps: GameDeps): Game {
     carPosition,
     activeVehicle: () => fleet.activeId(),
     setHelperEnabled: inputRouting.setHelperEnabled,
+    setCalmEnabled: (enabled) => {
+      calmEnabled = enabled;
+      fx.setCalm(enabled);
+      sun.setCalm(enabled);
+      fire.setCalm(enabled);
+      missionWiring.session.litterField?.setCalm(enabled);
+    },
     // The rule handles below are the contract suite's surface, not the edge's:
     // `main.ts` reaches the game through the entries above and nothing else.
     // They are what lets `game.test.ts` pin each rule in isolation instead of

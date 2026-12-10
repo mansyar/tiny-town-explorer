@@ -87,6 +87,12 @@ export interface MissionWiringDeps {
     readonly minSeconds?: number;
     readonly maxSeconds?: number;
   };
+  /**
+   * The coordinator's live calm-motion answer, asked when a litter field is
+   * built (fields are rebuilt each round, so a field made after the parent
+   * turned calm on must not bounce at full height until the next toggle).
+   */
+  readonly calmEnabled?: () => boolean;
   readonly fleet: {
     activeId(): VehicleId;
     setActive(id: VehicleId): void;
@@ -707,6 +713,7 @@ export function createMissionWiring(deps: MissionWiringDeps): MissionWiring {
       session.litterField.dispose();
     }
     const field = createLitterField(session.litter);
+    field.setCalm(deps.calmEnabled?.() ?? false);
     session.litterField = field;
     scene.add(field.object);
     audio.play('chime');

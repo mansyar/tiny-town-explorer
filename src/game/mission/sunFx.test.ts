@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CALM_SUN_OPACITY_SHARE,
+  CALM_SUN_TURN_SHARE,
   createSunFx,
   SUN_COLOR,
   SUN_INNER_COLOR,
@@ -133,5 +135,39 @@ describe('the sun treatment (FR4 richness, material only)', () => {
     expect(discOpacity).toBeLessThan(1);
     expect(opacityOf('sunDiscInner')).toBeCloseTo(discOpacity, 6);
     expect(opacityOf('sunRay-1')).toBeCloseTo(discOpacity, 6);
+  });
+});
+
+describe('calm motion (FR-5)', () => {
+  it('glows dimmer and turns slower, on the same schedule', () => {
+    const mid = SUN_SECONDS * 0.5;
+    expect(sunFrame(mid, true).opacity).toBeCloseTo(CALM_SUN_OPACITY_SHARE, 6);
+    expect(sunFrame(mid, true).turn).toBeCloseTo(
+      sunFrame(mid).turn * CALM_SUN_TURN_SHARE,
+      6,
+    );
+    expect(sunFrame(SUN_SECONDS, true).finished).toBe(true);
+    expect(sunFrame(SUN_SECONDS * 0.99, true).finished).toBe(false);
+  });
+
+  it('pops less on arrival', () => {
+    const peak = SUN_SECONDS * 0.125;
+    expect(sunFrame(peak, true).scale).toBeLessThan(sunFrame(peak).scale);
+    // The settled size is the same in both modes.
+    expect(sunFrame(SUN_SECONDS * 0.5, true).scale).toBeCloseTo(
+      sunFrame(SUN_SECONDS * 0.5).scale,
+      6,
+    );
+  });
+
+  it('paints the dimmer glow through the layer when calm is set', () => {
+    const sun = createSunFx();
+    sun.setCalm(true);
+    sun.show({ x: 0, z: 0 });
+    sun.update(SUN_SECONDS * 0.5);
+    const disc = sun.object.getObjectByName('sunDisc') as unknown as {
+      material: { opacity: number };
+    };
+    expect(disc.material.opacity).toBeCloseTo(CALM_SUN_OPACITY_SHARE, 6);
   });
 });

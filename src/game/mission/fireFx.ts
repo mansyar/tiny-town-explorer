@@ -52,9 +52,23 @@ export function flameScale(burstsLeft: number, burstsTotal: number): number {
   return 0.25 + 0.75 * (burstsLeft / burstsTotal);
 }
 
+/**
+ * Calm-motion shares (FR-5): the flame itself — its size from bursts left,
+ * its height, its being *on fire* — never changes, because a child still
+ * has to read "that one is burning". What softens is only the restless
+ * wobble and how much smoke hangs over the lot; the smoke cycle length
+ * (`SMOKE_SECONDS`) is a schedule and stays put.
+ */
+export const CALM_FLAME_FLICKER_SHARE = 0.3;
+export const CALM_SMOKE_OPACITY_SHARE = 0.5;
+export const CALM_SMOKE_COUNT = 3;
+
 /** A small wobble, so the flame never sits perfectly still. */
-export function flameFlicker(seconds: number): number {
-  return 1 + 0.06 * Math.sin(seconds * 6) + 0.04 * Math.sin(seconds * 11 + 1.3);
+export function flameFlicker(seconds: number, calm = false): number {
+  const amplitude = calm ? CALM_FLAME_FLICKER_SHARE : 1;
+  return (
+    1 + amplitude * (0.06 * Math.sin(seconds * 6) + 0.04 * Math.sin(seconds * 11 + 1.3))
+  );
 }
 
 export interface SmokeFrame {
@@ -64,11 +78,11 @@ export interface SmokeFrame {
 }
 
 /** A puff growing and thinning as it climbs. */
-export function smokeFrame(elapsedSeconds: number): SmokeFrame {
+export function smokeFrame(elapsedSeconds: number, calm = false): SmokeFrame {
   const progress = Math.min(Math.max(elapsedSeconds / SMOKE_SECONDS, 0), 1);
   return {
     scale: 0.25 + 0.75 * progress,
-    opacity: (1 - progress) * 0.7,
+    opacity: (1 - progress) * 0.7 * (calm ? CALM_SMOKE_OPACITY_SHARE : 1),
     finished: progress >= 1,
   };
 }
@@ -83,6 +97,8 @@ export interface FireFx {
   extinguish(): void;
   isBurning(): boolean;
   update(deltaSeconds: number): void;
+  /** Calm motion: a steadier flame and thinner smoke — the fire still reads. */
+  setCalm(calm: boolean): void;
 }
 
 export function createFireFx(): FireFx {
@@ -131,6 +147,7 @@ export function createFireFx(): FireFx {
   let burstsLeft = 0;
   let burstsTotal = 0;
   let seconds = 0;
+  let calmMotion = false;
 
   return {
     object,
@@ -163,7 +180,8 @@ export function createFireFx(): FireFx {
         return;
       }
 
-      const scale = flameScale(burstsLeft, burstsTotal) * flameFlicker(seconds);
+      const scale =
+        flameScale(burstsLeft, burstsTotal) * flameFlicker(seconds, calmMotion);
       flame.scale.set(FLAME_RADIUS * scale, FLAME_HEIGHT * scale, FLAME_RADIUS * scale);
       flame.position.y = (FLAME_HEIGHT * scale) / 2;
       flameMaterial.opacity = 0.85;
@@ -172,9 +190,9 @@ export function createFireFx(): FireFx {
       for (const [index, puff] of puffs.entries()) {
         // Each puff runs the same cycle, offset so they are not in lockstep.
         const offset = (index / SMOKE_COUNT) * SMOKE_SECONDS;
-        const frame = smokeFrame((seconds + offset) % SMOKE_SECONDS);
+        const frame = smokeFrame((seconds + offset) % SMOKE_SECONDS, calmMotion);
         const rise = frame.scale * SMOKE_RISE;
-        puff.visible = true;
+        puff.visible = index < (calmMotion ? CALM_SMOKE_COUNT : SMOKE_COUNT);
         puff.position.set(
           Math.sin(seconds * 0.8 + index) * 0.12,
           FLAME_HEIGHT * 0.9 + rise,
@@ -183,6 +201,10 @@ export function createFireFx(): FireFx {
         puff.scale.setScalar(frame.scale);
         smokeMaterial.opacity = frame.opacity;
       }
+    },
+
+    setCalm: (calm) => {
+      calmMotion = calm;
     },
   };
 }

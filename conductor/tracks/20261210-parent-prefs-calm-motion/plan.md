@@ -33,10 +33,10 @@ coverage gate 80%.
 | P2.T1 | Icons-only calm toggle in parent panel | 2 | completed |
 | P2.T2 | All writers persist + sync through the store | 2 | completed |
 | P2.T3 | Panel/HUD sync tests | 2 | completed |
-| P3.T1 | Plumb calm state to coordinator | 3 | pending |
-| P3.T2 | Damp FX: flashes, confetti, splashes, sparkles | 3 | pending |
-| P3.T3 | Damp camera follow/shake & celebration motion | 3 | pending |
-| P3.T4 | Damping tests & timing-invariance checks | 3 | pending |
+| P3.T1 | Plumb calm state to coordinator | 3 | completed |
+| P3.T2 | Damp FX: flashes, confetti, splashes, sparkles | 3 | completed |
+| P3.T3 | Damp camera follow/shake & celebration motion | 3 | completed |
+| P3.T4 | Damping tests & timing-invariance checks | 3 | completed |
 | P4.T1 | Integrated gate, audits (zero-text, timing diff) | 4 | pending |
 | P4.T2 | Evidence packet & final track report | 4 | pending |
 
@@ -128,7 +128,7 @@ coverage gate 80%.
 - **Verification:** full gate; calm on/off unit assertions on damping factors and
   particle counts; timing-constant diff audit (no schedule values changed);
   existing mission-marker tests green (AC-5).
-- **Status:** pending
+- **Status:** completed
 
 ### Tasks
 
@@ -145,6 +145,25 @@ coverage gate 80%.
 - **P3.T4 — Damping tests** (covers FR-5, AC-5)
   - Assert calm factors applied (counts/intensity/camera response) and timing
     constants byte-identical between modes.
+
+**Phase 3 notes (deviations, all preserving spec contracts):**
+
+- No camera shake exists in `src/` (verified by grep); the camera seam is
+  follow-smoothing only (`CameraRig.setCalm`, 0.35s → 0.9s time constant; framing
+  constants untouched). Applied by `main.ts` from the rig it owns — the `GameCamera`
+  port is unchanged because strict test doubles pin its member set.
+- `pondSplash.ts` is the pond-entry watcher only; the splash visual it triggers
+  lives in `abilityFx`, which is damped, so no edit was needed there.
+- `missionCelebration.ts` is recipe/latch data only; damping lands in the
+  confetti/sparkle/sun bursts it triggers.
+- `puppyFx.ts` is a static mesh (no motion helpers) — nothing to damp.
+- Litter fields are rebuilt per round, so calm is re-applied at creation through an
+  optional `calmEnabled` dep on `MissionWiringDeps` (the one touch outside the
+  plan's list).
+- `main.ts` fans effective calm out through one `applyCalm` used at boot, on
+  toggle, and on OS change (no new visible surface).
+- Fire: flame size/opacity/readability unchanged; only flicker amplitude (×0.3)
+  and smoke opacity (×0.5, 3 of 5 puffs) damp.
 
 ## Phase 4: Integrated Verification & Audits
 

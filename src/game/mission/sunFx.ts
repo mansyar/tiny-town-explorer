@@ -43,6 +43,18 @@ export const SUN_RAY_COUNT = 8;
 /** Radians per second of gentle turn. */
 export const SUN_SPIN_RATE = 0.6;
 
+/** How far the arrival overshoots, as a scale bump at mid-grow. */
+export const SUN_OVERSHOOT = 0.08;
+
+/**
+ * Calm-motion shares (FR-5): the celebration sun still rises, holds and
+ * fades on the same `SUN_SECONDS` schedule; it simply pops less, turns
+ * slower and glows softer while it is up.
+ */
+export const CALM_SUN_OVERSHOOT = 0.02;
+export const CALM_SUN_OPACITY_SHARE = 0.6;
+export const CALM_SUN_TURN_SHARE = 0.3;
+
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
 }
@@ -55,19 +67,20 @@ export interface SunFrame {
 }
 
 /** The sun's pop, fade and turn at a moment in its life. */
-export function sunFrame(elapsedSeconds: number): SunFrame {
+export function sunFrame(elapsedSeconds: number, calm = false): SunFrame {
   const progress = clamp(elapsedSeconds / SUN_SECONDS, 0, 1);
 
   // Rises quickly, overshoots a touch as it arrives, then holds; fades over the
   // last quarter rather than snapping off.
   const grow = clamp(progress / 0.25, 0, 1);
-  const overshoot = Math.sin(grow * Math.PI) * 0.08;
+  const overshoot =
+    Math.sin(grow * Math.PI) * (calm ? CALM_SUN_OVERSHOOT : SUN_OVERSHOOT);
   const fade = progress > 0.75 ? 1 - (progress - 0.75) / 0.25 : 1;
 
   return {
     scale: 1 + overshoot - 0.5 * (1 - grow) ** 3,
-    opacity: clamp(fade, 0, 1),
-    turn: progress * SUN_SECONDS * SUN_SPIN_RATE,
+    opacity: clamp(fade, 0, 1) * (calm ? CALM_SUN_OPACITY_SHARE : 1),
+    turn: progress * SUN_SECONDS * SUN_SPIN_RATE * (calm ? CALM_SUN_TURN_SHARE : 1),
     finished: progress >= 1,
   };
 }
@@ -94,6 +107,8 @@ export interface SunFx {
   isShowing(): boolean;
   /** `facing` keeps the face turned to the player; anything with a quaternion. */
   update(deltaSeconds: number, facing?: SunFacing): void;
+  /** Calm motion: a softer, slower celebration — same rise/fade schedule. */
+  setCalm(calm: boolean): void;
 }
 
 export function createSunFx(): SunFx {
@@ -157,6 +172,7 @@ export function createSunFx(): SunFx {
 
   let elapsed = 0;
   let showing = false;
+  let calmMotion = false;
 
   return {
     object,
@@ -166,7 +182,7 @@ export function createSunFx(): SunFx {
       elapsed = 0;
       showing = true;
       object.visible = true;
-      object.scale.setScalar(sunFrame(0).scale);
+      object.scale.setScalar(sunFrame(0, calmMotion).scale);
     },
 
     hide: () => {
@@ -182,7 +198,7 @@ export function createSunFx(): SunFx {
       }
 
       elapsed += Math.max(deltaSeconds, 0);
-      const frame = sunFrame(elapsed);
+      const frame = sunFrame(elapsed, calmMotion);
       // The turn accumulates on the group's own axis, so the smile sweeps
       // rather than wobbling back and forth.
       object.rotation.z = frame.turn;
@@ -203,6 +219,10 @@ export function createSunFx(): SunFx {
         showing = false;
         object.visible = false;
       }
+    },
+
+    setCalm: (calm) => {
+      calmMotion = calm;
     },
   };
 }

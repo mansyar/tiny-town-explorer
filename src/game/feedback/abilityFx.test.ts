@@ -8,6 +8,11 @@ import {
   burstBitColor,
   burstBits,
   burstFrame,
+  CALM_BURST_COUNT_SHARE,
+  CALM_BURST_LIFT_SHARE,
+  CALM_BURST_OPACITY_SHARE,
+  CALM_BURST_SPEED_SHARE,
+  CALM_FLASH_OPACITY_SHARE,
   createAbilityFx,
   FLASH_SECONDS,
   flashFrame,
@@ -152,5 +157,59 @@ describe('the siren wash', () => {
 
   it('clamps a negative elapsed time', () => {
     expect(flashFrame(-1).finished).toBe(false);
+  });
+});
+
+describe('calm motion (FR-5)', () => {
+  it('throws fewer, gentler bits from the same seed', () => {
+    const normal = burstBits('confetti', 0.7, 5);
+    const calm = burstBits('confetti', 0.7, 5, true);
+    expect(calm).toHaveLength(Math.round(normal.length * CALM_BURST_COUNT_SHARE));
+    calm.forEach((bit, index) => {
+      const full = normal[index];
+      expect(full).toBeDefined();
+      if (full === undefined) {
+        return;
+      }
+      expect(bit.x).toBeCloseTo(full.x * CALM_BURST_SPEED_SHARE, 6);
+      expect(bit.z).toBeCloseTo(full.z * CALM_BURST_SPEED_SHARE, 6);
+      expect(bit.y).toBeCloseTo(full.y * CALM_BURST_LIFT_SHARE, 6);
+    });
+  });
+
+  it('fades bursts dimmer but finishes on the same schedule', () => {
+    expect(burstFrame(0, 1, true).opacity).toBeCloseTo(CALM_BURST_OPACITY_SHARE, 6);
+    expect(burstFrame(0, 1, true).scale).toBe(burstFrame(0).scale);
+    expect(burstFrame(BURST_SECONDS, 1, true).finished).toBe(true);
+    expect(burstFrame(BURST_SECONDS * 0.99, 1, true).finished).toBe(false);
+  });
+
+  it('dims the siren wash without moving its bloom or colours', () => {
+    const calmStart = flashFrame(0, true);
+    expect(calmStart.opacity).toBeCloseTo(CALM_FLASH_OPACITY_SHARE, 6);
+    expect(calmStart.radius).toBe(flashFrame(0).radius);
+    expect(calmStart.color).toBe(flashFrame(0).color);
+    expect(flashFrame(FLASH_SECONDS, true).finished).toBe(true);
+  });
+
+  it('shows only the calm share of the pool, and restores it all when calm ends', () => {
+    const fx = createAbilityFx();
+    const visibleBits = (): number => {
+      let count = 0;
+      fx.object.traverse((child) => {
+        if (child instanceof Mesh && child.visible) {
+          count += 1;
+        }
+      });
+      return count;
+    };
+    fx.setCalm(true);
+    fx.burst('confetti', { x: 0, z: 0 }, 0);
+    expect(visibleBits()).toBe(
+      Math.round(BURST_PLANS.confetti.count * CALM_BURST_COUNT_SHARE),
+    );
+    fx.setCalm(false);
+    fx.burst('confetti', { x: 0, z: 0 }, 0);
+    expect(visibleBits()).toBe(BURST_PLANS.confetti.count);
   });
 });

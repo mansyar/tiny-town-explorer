@@ -190,6 +190,9 @@ async function main(): Promise<void> {
 
   // The parent settings, and the only way in: a three-second hold on the gear.
   const gate = createHoldGate();
+  // The calm fan-out, filled in once the panel exists: one call pushes the
+  // effective calm state to the game, the camera rig and the panel painting.
+  let applyCalm: (calm: boolean) => void = () => {};
   const panel = createParentPanel({
     // Every writer goes through the one store (FR-3): the panel has already
     // painted its own flip, so each branch persists the choice and pushes the
@@ -208,7 +211,8 @@ async function main(): Promise<void> {
       }
       // A calm flip is the first saved calm choice: from here on the saved
       // answer outranks the OS setting (FR-4).
-      preferences.update({ calm: on });
+      const settled = preferences.update({ calm: on });
+      applyCalm(settled.calm);
     },
   });
   // The panel is created at its default painting (everything on), so a saved
@@ -217,6 +221,12 @@ async function main(): Promise<void> {
   panel.setToggle('helper', savedPreferences.helper);
   panel.setToggle('calm', savedPreferences.calm);
   document.body.append(panel.element);
+  applyCalm = (calm) => {
+    game.setCalmEnabled(calm);
+    rig.setCalm(calm);
+    panel.setToggle('calm', calm);
+  };
+  applyCalm(savedPreferences.calm);
   panel.element.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
     gate.press();
@@ -229,7 +239,7 @@ async function main(): Promise<void> {
     if (preferences.savedCalm() !== null) {
       return;
     }
-    panel.setToggle('calm', preferences.preferences().calm);
+    applyCalm(preferences.preferences().calm);
   });
 
   // Any way the press can end counts as letting go: lifting, the system

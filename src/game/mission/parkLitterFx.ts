@@ -103,6 +103,13 @@ const FIELD_BOUNCE_SECONDS = 1.1;
 /** How far a bounce lifts a piece, in world units. */
 const FIELD_BOUNCE_HEIGHT = 0.045;
 
+/**
+ * Calm-motion share of the bounce height (FR-5): pieces still bob on the
+ * same period — the rhythm a child scans by is untouched — they simply
+ * lift less far.
+ */
+export const CALM_LITTER_BOUNCE_SHARE = 0.3;
+
 /** One laid-out piece of litter: a mesh bobbing on its own phase. */
 interface FieldEntry {
   readonly node: Group;
@@ -121,6 +128,8 @@ export interface LitterField {
   remove(id: string): void;
   /** Advances every remaining piece's bounce. */
   update(deltaSeconds: number): void;
+  /** Calm motion: the same gentle bob, lifted a third as far. */
+  setCalm(calm: boolean): void;
   /**
    * Releases every geometry and material the field allocated (FR7). The field
    * is rebuilt each round, so without this what it left behind stays on the
@@ -164,6 +173,7 @@ export function createLitterField(pieces: readonly LitterPiece[]): LitterField {
   });
 
   let seconds = 0;
+  let calmMotion = false;
   return {
     object,
 
@@ -178,13 +188,18 @@ export function createLitterField(pieces: readonly LitterPiece[]): LitterField {
 
     update(deltaSeconds): void {
       seconds += Math.max(0, deltaSeconds);
+      const height = FIELD_BOUNCE_HEIGHT * (calmMotion ? CALM_LITTER_BOUNCE_SHARE : 1);
       for (const entry of active.values()) {
         const cycle =
           ((seconds + entry.phase) % FIELD_BOUNCE_SECONDS) / FIELD_BOUNCE_SECONDS;
         // Half-cosine: always back at the surface each cycle, never drifting.
         entry.node.position.y =
-          entry.base + FIELD_BOUNCE_HEIGHT * (0.5 - 0.5 * Math.cos(cycle * Math.PI * 2));
+          entry.base + height * (0.5 - 0.5 * Math.cos(cycle * Math.PI * 2));
       }
+    },
+
+    setCalm(calm): void {
+      calmMotion = calm;
     },
 
     dispose(): void {
