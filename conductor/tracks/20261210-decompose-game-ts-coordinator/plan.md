@@ -48,13 +48,13 @@
 - **Covers:** FR-2, NFR-4
 - **Touches:** `src/game/game.ts`, `src/game/mission/missionWiring.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Extract mission wiring** — covers: FR-2
-  - [ ] **P3.T1.1:** Move mission construction, pacer selection, shared calm gap, and registry/`missionFocus` handoff
-  - [ ] **P3.T1.2:** Keep the registry seam (missions join without new tick/tap blocks) intact
-- [ ] **P3.T2: Rewire coordinator** — covers: FR-2
-  - [ ] **P3.T2.1:** Replace the closure blocks with seam calls; delete moved code
+- [x] **P3.T1: Extract mission wiring** — covers: FR-2
+  - [x] **P3.T1.1:** Move mission construction, pacer selection, shared calm gap, and registry/`missionFocus` handoff
+  - [x] **P3.T1.2:** Keep the registry seam (missions join without new tick/tap blocks) intact
+- [x] **P3.T2: Rewire coordinator** — covers: FR-2
+  - [x] **P3.T2.1:** Replace the closure blocks with seam calls; delete moved code
 
 ## Phase 4: Input Routing Seam
 
