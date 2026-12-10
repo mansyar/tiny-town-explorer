@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-1 | Add CI pipeline — lint, typecheck, tests, build, and precache report on every PR | chore | high | — | — | user |
 | RM-2 | Decompose `game.ts` (1,706 lines) into mission, input, and FX seams | refactor | high | — | — | user |
 | RM-3 | Persist parent-panel preferences (sound, helper hand) across sessions | feature | medium | — | — | user |
 

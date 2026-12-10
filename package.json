@@ -15,6 +15,7 @@
     "check": "biome check .",
     "check:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
+    "check:budgets": "node scripts/check-budgets.mjs",
     "assets:measure": "node scripts/measure-assets.ts src/assets/kits",
     "test": "vitest run",
     "test:watch": "vitest",
