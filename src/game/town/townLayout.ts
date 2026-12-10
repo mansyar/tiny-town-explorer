@@ -5,14 +5,23 @@ import {
   PROP_MODELS,
   ROAD_MODELS,
 } from '../assets/modelRegistry';
+import { deriveSubSeed, normalizeSessionSeed } from './sessionSeed';
 import type { TownGrid } from './townGrid';
-import type { Direction, RoadConnections, RoadShape, TileKind, Vec2 } from './townTypes';
+import type {
+  Direction,
+  ParkedCarKind,
+  RoadConnections,
+  RoadShape,
+  TileKind,
+  Vec2,
+} from './townTypes';
 import {
   DIRECTION_STEPS,
   DIRECTIONS,
   HOUSE_LOT_FIT,
   isParkedCarKind,
   PARKED_CAR_FIT,
+  PARKED_CAR_KINDS,
   PARKED_CAR_SEAT_HEIGHT,
 } from './townTypes';
 
@@ -35,6 +44,61 @@ const GROUND_COLORS = {
 
 /** Four rotations of a quarter turn, in radians; index 0 is north as authored. */
 const QUARTER_TURN = Math.PI / 2;
+
+/**
+ * Stable per-surface sub-seed salts (session variety, FR-1): the wanderers
+ * take salt 1 in `townMounting`, parked cars take 2 and dressing 3 here, so
+ * varying one surface never re-arranges another.
+ */
+const PARKED_CAR_SUB_SEED_SALT = 2;
+const DRESSING_SUB_SEED_SALT = 3;
+
+/**
+ * One mulberry32 draw stream, the same generator `trafficSystem` seeds its
+ * wanderers with, so every seeded surface in the game rolls the same way.
+ */
+function mulberry32(seed: number): () => number {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * One seeded parked-car kind (FR-3). Every kind is a valid choice at every
+ * spot: the kerbs were measured for the widest fitted car (`MIN_KERB_WALL`
+ * in `townTypes`), every model's fitted length is the same `PARKED_CAR_FIT`
+ * cap, and `parkedCarsPlacement.test.ts` sweeps every kind against every kerb
+ * to keep that true.
+ */
+function pickParkedCarKind(random: () => number): ParkedCarKind {
+  // The fallback is unreachable (a draw is in [0, 1)) but keeps the index total.
+  return (
+    PARKED_CAR_KINDS[Math.floor(random() * PARKED_CAR_KINDS.length)] ?? 'parkedSedan'
+  );
+}
+
+/**
+ * Models a seeded plan (FR-4) may swap into a greenery slot: only models no
+ * larger on either axis, at either yaw, than the slot's authored model —
+ * measured half-extents are pine [0.28, 0.28], planter [0.20, 0.15] and
+ * treeSmall/treeLarge [0.105, 0.12]. A slot therefore keeps its authored
+ * clearance envelope for every seed, and a planter slot in particular never
+ * gains a pine large enough to swallow the authored street tree standing
+ * 0.18 away on tiles (1,1) and (2,1). `treeLarge` is never an authored slot
+ * model; its row only completes the record.
+ */
+const GREENERY_SEED_CHOICES: Readonly<
+  Record<keyof typeof NATURE_MODELS, readonly (keyof typeof NATURE_MODELS)[]>
+> = {
+  planter: ['planter', 'treeSmall', 'treeLarge'],
+  pine: ['pine', 'planter', 'treeSmall', 'treeLarge'],
+  treeSmall: ['treeSmall', 'treeLarge'],
+  treeLarge: ['treeLarge', 'treeSmall'],
+};
 
 /**
  * A flat coloured quad standing in for a patch of ground. Lawns stay primitive
@@ -231,9 +295,24 @@ function groundFor(kind: TileKind | undefined): {
  *
  * Order is fixed (rows north to south, then houses, then props) so a plan is
  * reproducible and its tests can assert positions rather than sets.
+ *
+ * An explicit `seed` (including 0 and hostile values, normalized) varies only
+ * parked-car kinds and greenery models/yaws, from per-surface sub-seed
+ * streams — spots, tiles, offsets, counts and names never move. Without a
+ * seed the plan is the authored arrangement, byte-identical to before
+ * session variety existed, which is what every existing caller still gets.
  */
-export function planTown(grid: TownGrid): TownPlan {
+export function planTown(grid: TownGrid, seed?: number): TownPlan {
   const placements: Placement[] = [];
+
+  const parkedRandom =
+    seed === undefined
+      ? undefined
+      : mulberry32(deriveSubSeed(normalizeSessionSeed(seed), PARKED_CAR_SUB_SEED_SALT));
+  const dressingRandom =
+    seed === undefined
+      ? undefined
+      : mulberry32(deriveSubSeed(normalizeSessionSeed(seed), DRESSING_SUB_SEED_SALT));
 
   for (let y = 0; y < grid.size; y++) {
     for (let x = 0; x < grid.size; x++) {
@@ -308,10 +387,15 @@ export function planTown(grid: TownGrid): TownPlan {
 
   grid.props.forEach((prop, index) => {
     const parked = isParkedCarKind(prop.kind);
+    // Seeded session variety (FR-3) swaps only the model at this authored
+    // spot: position, yaw and the fit cap below are the spot's, not the
+    // model's, and every kind fits every spot (see pickParkedCarKind).
+    const seededKind =
+      parked && parkedRandom !== undefined ? pickParkedCarKind(parkedRandom) : undefined;
     placements.push({
       kind: 'model',
       name: prop.id,
-      url: parked ? PARKED_CAR_MODELS[prop.kind] : PROP_MODELS[prop.kind],
+      url: parked ? PARKED_CAR_MODELS[seededKind ?? prop.kind] : PROP_MODELS[prop.kind],
       position: prop.position,
       // Trees get a deterministic quarter-turn each so a park row does not read
       // as one model stamped eight times; a parked car keeps the yaw its
@@ -366,16 +450,26 @@ export function planTown(grid: TownGrid): TownPlan {
     if (kind !== 'park' && kind !== 'pond') {
       return;
     }
+    // Seeded dressing (FR-4) swaps in a same-or-smaller model at a seeded
+    // quarter-turn; tile, gate and offset stay authored, and the name keeps
+    // the authored slot's identity just as a parked car's id keeps its prop.
+    let model: keyof typeof NATURE_MODELS = item.model;
+    let yaw = (index % 4) * QUARTER_TURN;
+    if (dressingRandom !== undefined) {
+      const choices = GREENERY_SEED_CHOICES[item.model];
+      model = choices[Math.floor(dressingRandom() * choices.length)] ?? item.model;
+      yaw = Math.floor(dressingRandom() * 4) * QUARTER_TURN;
+    }
     const centre = grid.tileToWorld(item.tile);
     placements.push({
       kind: 'model',
       name: `greenery-${item.model}-${index}`,
-      url: NATURE_MODELS[item.model],
+      url: NATURE_MODELS[model],
       position: {
         x: centre.x + item.offset.x * grid.tileSize,
         z: centre.z + item.offset.y * grid.tileSize,
       },
-      yaw: (index % 4) * QUARTER_TURN,
+      yaw,
       castsShadow: true,
     });
   });

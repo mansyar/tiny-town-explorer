@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PARKED_CAR_MODELS } from '../assets/modelRegistry';
 import { type Obstacle, overlapsObstacle } from '../collision/collision';
 import { declaredKerbs } from '../mission/kerbReservation';
 import { spawnParkLitter } from '../mission/parkLitter';
 import { CAR_RADIUS } from '../vehicle/vehicleMotor';
 import { createTownGrid, type TownProp } from './townGrid';
+import { type ModelPlacement, planTown } from './townLayout';
 import { TOWN_MAP } from './townMap';
 import {
   DIRECTION_STEPS,
@@ -13,8 +15,11 @@ import {
   isParkedCarKind,
   KERB_CLEARANCE,
   MIN_KERB_WALL,
+  PARKED_CAR_FIT,
   PARKED_CAR_KERB_OFFSET,
+  PARKED_CAR_KINDS,
   PARKED_CAR_SEAT_HEIGHT,
+  parkedCarFootprint,
   parkedCarHalfExtents,
   widestParkedHalfWidth,
 } from './townTypes';
@@ -363,5 +368,164 @@ describe('the fit the placement assumes', () => {
       ),
     );
     expect(widest).toBeCloseTo(widestParkedHalfWidth(), 6);
+  });
+});
+
+describe('seeded parked-car kinds (session variety, FR-3)', () => {
+  // Seeds 0..99 include the required 0 and 1; hostile values ride along
+  // because `normalizeSessionSeed` must tame them all.
+  const seeds = [...Array.from({ length: 100 }, (_, seed) => seed), -1, 1.9, 4294967296];
+  const kindByUrl = new Map(
+    PARKED_CAR_KINDS.map((kind) => [PARKED_CAR_MODELS[kind], kind] as const),
+  );
+
+  /**
+   * The seeded plan's cars, matched to their authored spots. The kind comes
+   * from the mounted URL — the placement name stays the authored prop id,
+   * which names the spot, not the model now standing on it.
+   */
+  function seededCars(seed?: number) {
+    const byName = new Map(
+      planTown(grid, seed)
+        .placements.filter(
+          (placement): placement is ModelPlacement => placement.kind === 'model',
+        )
+        .map((placement) => [placement.name, placement] as const),
+    );
+    return parked.map((prop) => {
+      const placement = byName.get(prop.id);
+      if (placement === undefined) {
+        throw new Error(`${prop.id} is missing from the plan`);
+      }
+      const kind = kindByUrl.get(placement.url);
+      if (kind === undefined) {
+        throw new Error(
+          `${prop.id} mounted an unregistered parked model ${placement.url}`,
+        );
+      }
+      return { prop, placement, kind };
+    });
+  }
+
+  it('keeps every spot, yaw, fit and seat for every seed, with a valid kind', () => {
+    for (const seed of seeds) {
+      for (const { prop, placement, kind } of seededCars(seed)) {
+        expect(PARKED_CAR_KINDS.includes(kind), `seed ${seed} ${prop.id}`).toBe(true);
+        expect(placement.position, prop.id).toEqual(prop.position);
+        expect(placement.yaw, prop.id).toBeCloseTo(prop.yaw ?? 0, 6);
+        expect(placement.fitWithin, prop.id).toBeCloseTo(
+          grid.tileSize * PARKED_CAR_FIT,
+          6,
+        );
+        expect(placement.seatHeight, prop.id).toBeCloseTo(
+          grid.tileSize * PARKED_CAR_SEAT_HEIGHT,
+          6,
+        );
+        expect(placement.isBuilding, prop.id).toBeUndefined();
+      }
+    }
+  });
+
+  it('keeps the kerb gap and the lane clear for the seeded kind, every seed', () => {
+    // The FR3/F4 proofs above were measured for the widest fitted car; a
+    // seeded kind may be narrower but never wider, so re-running the same
+    // derivations per seeded kind keeps the contract honest if a future
+    // model breaks the ordering.
+    for (const seed of seeds) {
+      for (const { prop, kind } of seededCars(seed)) {
+        const tile = kerbTile(prop);
+        const house = grid.houses.find(
+          (candidate) => candidate.tile.x === tile.x && candidate.tile.y === tile.y,
+        );
+        expect(house, `${prop.id} kerb house`).toBeDefined();
+        if (house === undefined) continue;
+        const wall = houseWallDistance(house.model, grid.tileSize);
+        const offset = kerbOffset(prop);
+        const outward = Math.max(Math.abs(offset.x), Math.abs(offset.z));
+        const { halfLength, halfWidth } = parkedCarHalfExtents(kind);
+        expect(
+          wall - (outward + halfWidth),
+          `seed ${seed}: ${prop.id} as ${kind} against ${house.id}`,
+        ).toBeGreaterThanOrEqual(KERB_CLEARANCE);
+        expect(
+          PARKED_CAR_KERB_OFFSET - halfWidth,
+          `seed ${seed}: ${prop.id} as ${kind} lane clearance`,
+        ).toBeGreaterThanOrEqual(CAR_RADIUS);
+        // Every kind fits to the same cap, so car-to-car spacing along a kerb
+        // cannot change with the seeded model.
+        expect(halfLength * 2, `${kind} fitted length`).toBeCloseTo(PARKED_CAR_FIT, 6);
+      }
+    }
+  });
+
+  /** World-space footprint boxes of one seed's cars, named by authored spot. */
+  function carBoxes(seed: number): (Footprint & { readonly id: string })[] {
+    return seededCars(seed).map(({ placement, kind }) => {
+      const footprint = parkedCarFootprint(kind, placement.yaw ?? 0);
+      return {
+        id: placement.name,
+        centre: placement.position,
+        halfX: footprint.halfX * grid.tileSize,
+        halfZ: footprint.halfZ * grid.tileSize,
+      };
+    });
+  }
+
+  /** One seed's cars clear every house footprint and each other. */
+  function expectCarsClear(seed: number) {
+    const cars = carBoxes(seed);
+    for (const car of cars) {
+      for (const house of grid.houses) {
+        const houseBox: Footprint = {
+          centre: house.position,
+          ...houseFootprint(house.model, grid.tileSize, house.facing),
+        };
+        expect(
+          boxesOverlap(car, houseBox),
+          `seed ${seed}: ${car.id} overlaps ${house.id}`,
+        ).toBe(false);
+      }
+    }
+    for (let index = 0; index < cars.length; index += 1) {
+      for (let other = index + 1; other < cars.length; other += 1) {
+        const left = cars[index];
+        const right = cars[other];
+        if (left === undefined || right === undefined) continue;
+        expect(
+          boxesOverlap(left, right),
+          `seed ${seed}: ${left.id} overlaps ${right.id}`,
+        ).toBe(false);
+      }
+    }
+  }
+
+  it('never overlaps a house or another seeded car, for every seed', () => {
+    for (const seed of seeds) {
+      expectCarsClear(seed);
+    }
+  });
+
+  it('varies the kinds used across seeds, reaching every kind', () => {
+    const signatures = new Set<string>();
+    const used = new Set<string>();
+    for (let seed = 0; seed < 100; seed += 1) {
+      const kinds = seededCars(seed).map(({ kind }) => kind);
+      signatures.add(kinds.join(','));
+      for (const kind of kinds) used.add(kind);
+    }
+    expect(signatures.size).toBeGreaterThan(1);
+    expect([...used].sort()).toEqual([...PARKED_CAR_KINDS].sort());
+  });
+
+  it('without a seed keeps the authored kind at every spot', () => {
+    for (const { prop, kind } of seededCars()) {
+      expect(kind, prop.id).toBe(prop.kind);
+    }
+  });
+
+  it('reproduces the identical plan for the same seed', () => {
+    for (const seed of [0, 1, 42]) {
+      expect(planTown(grid, seed)).toEqual(planTown(grid, seed));
+    }
   });
 });
