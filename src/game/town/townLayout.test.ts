@@ -237,6 +237,53 @@ describe('planTown — houses and props', () => {
   });
 });
 
+describe('planTown — FP2 greenery decor', () => {
+  const greenery = plan.placements.filter(
+    (placement): placement is ModelPlacement =>
+      placement.kind === 'model' && placement.name.startsWith('greenery-'),
+  );
+
+  it('mounts the adopted small tree, pine and planter models', () => {
+    expect(greenery.length).toBeGreaterThanOrEqual(10);
+    const urls = new Set(greenery.map((placement) => placement.url));
+    expect(urls.size).toBeGreaterThanOrEqual(3);
+    for (const placement of greenery) {
+      expect(placement.castsShadow).toBe(true);
+      expect(placement.isBuilding).toBeUndefined();
+    }
+  });
+
+  it('keeps every greenery placement off roads and house lots', () => {
+    for (const placement of greenery) {
+      const tile = {
+        x: Math.round(placement.position.x / grid.tileSize + (grid.size - 1) / 2),
+        y: Math.round(placement.position.z / grid.tileSize + (grid.size - 1) / 2),
+      };
+      const kind = grid.tileAt(tile);
+      expect(kind === 'park' || kind === 'pond', `${placement.name} on ${kind}`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('does not change houses, authored props, or parking placements', () => {
+    const houseNames = plan.placements
+      .filter((entry) => entry.kind === 'model' && entry.isBuilding)
+      .map((entry) => entry.name);
+    expect(houseNames).toEqual(grid.houses.map((house) => house.id));
+    const propNames = plan.placements
+      .filter(
+        (entry) =>
+          entry.kind === 'model' &&
+          !entry.name.startsWith('road-') &&
+          !entry.name.startsWith('greenery-') &&
+          !entry.isBuilding,
+      )
+      .map((entry) => entry.name);
+    expect(propNames).toEqual(grid.props.map((prop) => prop.id));
+  });
+});
+
 describe('yawForDirection', () => {
   it('aims a model every way round, with south as the authored default', () => {
     expect(yawForDirection('south')).toBeCloseTo(0);

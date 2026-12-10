@@ -35,19 +35,19 @@
 - **Covers:** FR-2, AC-2
 - **Touches:** `src/game/town/townRenderer.ts`, `src/game/town/townRenderer.test.ts`, `src/game/town/townLayout.ts`, `src/game/town/townTextures.ts`, `src/game/assets/modelRegistry.ts`, `src/game/assets/modelLibrary.ts`, `src/assets/kits/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Textured surfaces** — covers: FR-2
-  - [ ] **P2.T1.1: Procedural/canvas textures for ground, roads, and kerbs at gameplay scale**
-  - [ ] **P2.T1.2: Water/pond surface richness without behavior or readability loss**
-- [ ] **P2.T2: Greenery and park content** — covers: FR-2
-  - [ ] **P2.T2.1: Adopt/measure tree and greenery assets (authored or external, provenance recorded)**
-  - [ ] **P2.T2.2: Richen planted areas and park dressing within existing placement contracts**
-- [ ] **P2.T3: Naturals placement integrity** — covers: FR-2
-  - [ ] **P2.T3.1: Confirm no layout, collision, or routing contract changed**
-- [ ] **P2.T4: Verify town-nature views** — covers: FR-2
-  - [ ] **P2.T4.1: Capture before/after contact sheets (spawn, junction, park, pond) + metrics**
-  - [ ] **P2.T4.2: Run town suites and confirm layout contracts unchanged**
+- [x] **P2.T1: Textured surfaces** — covers: FR-2
+  - [x] **P2.T1.1: Procedural/canvas textures for ground, roads, and kerbs at gameplay scale**
+  - [x] **P2.T1.2: Water/pond surface richness without behavior or readability loss**
+- [x] **P2.T2: Greenery and park content** — covers: FR-2
+  - [x] **P2.T2.1: Adopt/measure tree and greenery assets (authored or external, provenance recorded)**
+  - [x] **P2.T2.2: Richen planted areas and park dressing within existing placement contracts**
+- [x] **P2.T3: Naturals placement integrity** — covers: FR-2
+  - [x] **P2.T3.1: Confirm no layout, collision, or routing contract changed**
+- [x] **P2.T4: Verify town-nature views** — covers: FR-2
+  - [x] **P2.T4.1: Capture before/after contact sheets (spawn, junction, park, pond) + metrics**
+  - [x] **P2.T4.2: Run town suites and confirm layout contracts unchanged**
 
 ## Phase 3: Buildings, Props, Vehicles & Actors
 

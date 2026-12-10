@@ -186,7 +186,17 @@ export interface AssetProvenance {
  * Filled from `pnpm assets:measure` output recorded in the adopting phase's
  * verification evidence; unadopted registry entries keep the generic note.
  */
-export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {};
+export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {
+  // Fidelity Pass 2 Phase 2 greenery adoption (pnpm assets:measure):
+  // tree-small 42 tris 0.21x0.57x0.24; tree-pine 114 tris 0.56x0.83x0.56;
+  // planter 204 tris 0.40x0.18x0.30. All mount at native kit scale.
+  'tree-small.glb':
+    'Adopted FP2-P2: 42 tris, 0.21x0.57x0.24 m at native kit scale (pnpm assets:measure).',
+  'tree-pine.glb':
+    'Adopted FP2-P2: 114 tris, 0.56x0.83x0.56 m at native kit scale (pnpm assets:measure).',
+  'planter.glb':
+    'Adopted FP2-P2: 204 tris, 0.40x0.18x0.30 m at native kit scale (pnpm assets:measure).',
+};
 
 /** The authored (non-Kenney) models: deterministic Blender recipes, project-owned. */
 const AUTHORED_FILES: ReadonlySet<string> = new Set([
