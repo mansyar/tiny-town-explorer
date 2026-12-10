@@ -16,15 +16,12 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-3 | Persist parent-panel preferences (sound, helper hand) across sessions | feature | medium | — | — | user |
+| RM-6 | Add session-variety pass — rotate town dressing, parked cars, and wanderer routes per session | feature | medium | — | — | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-4 | Add calm-motion mode — honor reduced-motion and damp flashes, confetti, and camera motion | feature | high | RM-3 | — | user |
-| RM-5 | Bring `trafficActors.ts` under test (6.5% coverage to the 80% gate) | chore | medium | — | — | user |
-| RM-6 | Add session-variety pass — rotate town dressing, parked cars, and wanderer routes per session | feature | medium | — | — | user |
 
 ## Later
 
@@ -38,3 +35,4 @@
 
 | id | title | reason |
 | --- | --- | --- |
+| RM-5 | Bring `trafficActors.ts` under test (6.5% coverage to the 80% gate) | Completed by Fidelity Pass 1 side effect — `trafficActors.test.ts` measured 98.75% lines / 93.1% branch; premise stale, dropped 2026-12-11 |
