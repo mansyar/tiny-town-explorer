@@ -17,16 +17,20 @@
 - **Covers:** FR-1, FR-2, AC-1, AC-5
 - **Touches:** `src/game/town/sessionSeed.ts`, `src/game/town/sessionSeed.test.ts`, `src/game/town/townMounting.ts`, `src/game/traffic/trafficSystem.test.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Session seed source** — covers: FR-1
-  - [ ] **P1.T1.1: Injectable total-safe uint32 seed generator** (crypto path + fallback; per-surface sub-seed derivation)
-  - [ ] **P1.T1.2: Unit tests** (injectable source, unavailable-RNG fallback, always unsigned 32-bit integer, seed 0 non-degenerate)
-- [ ] **P1.T2: Wire seed through town mounting** — covers: FR-1, FR-2
-  - [ ] **P1.T2.1: Mounting deps accept the session seed** (default generates one at boot)
-  - [ ] **P1.T2.2: Pass session seed to `createTrafficSystem`** (remove hardcoded `20260923`)
-- [ ] **P1.T3: Wanderer seed behavior tests** — covers: FR-2
-  - [ ] **P1.T3.1: Different seeds → different starts/routes; same seed → identical** (extend trafficSystem determinism suite, keep existing assertions intact)
+- [x] **P1.T1: Session seed source** — covers: FR-1
+  - [x] **P1.T1.1: Injectable total-safe uint32 seed generator** (crypto path + fallback; per-surface sub-seed derivation)
+  - [x] **P1.T1.2: Unit tests** (injectable source, unavailable-RNG fallback, always unsigned 32-bit integer, seed 0 non-degenerate)
+- [x] **P1.T2: Wire seed through town mounting** — covers: FR-1, FR-2
+  - [x] **P1.T2.1: Mounting deps accept the session seed** (default generates one at boot)
+  - [x] **P1.T2.2: Pass session seed to `createTrafficSystem`** (remove hardcoded `20260923`)
+- [x] **P1.T3: Wanderer seed behavior tests** — covers: FR-2
+  - [x] **P1.T3.1: Different seeds → different starts/routes; same seed → identical** (extend trafficSystem determinism suite, keep existing assertions intact)
+
+**Result:** verified — gate green (check, typecheck, coverage 1004 passed via workflow fallback `--maxWorkers=4 --testTimeout=20000` after v8 worker-timeout flake, build, budgets report-only). Primary addendum: `sessionSeed` threaded through `GameDeps`; `game.test.ts` pins seed `1485747962` (derives to old wanderer seed `20260923`) so booted test towns replay exactly.
+**Evidence:** conductor/tracks/20261211-session-variety/verification/phase-1.md
+**Checkpoint:** 94e86e8
 
 ## Phase 2: Parked Cars & Dressing Variety
 
