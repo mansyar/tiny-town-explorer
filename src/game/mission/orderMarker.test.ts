@@ -1,3 +1,4 @@
+import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CONE_COLOR,
@@ -76,5 +77,17 @@ describe('the cone treatment (FR4 richness, material only)', () => {
   it('tops the scoop with a cherry', () => {
     const marker = createOrderMarker();
     expect(marker.object.getObjectByName('orderCherry')).toBeDefined();
+  });
+});
+
+// FP2-P4 (FR-5): the 48px readability floor is a world-size contract. The
+// camera never changes (FR-7), so a marker whose face stays this large in
+// world units keeps its screen size at every authored framing.
+describe('marker readability (FP2-P4)', () => {
+  it('keeps a face at least 0.8 world units wide and 0.7 tall', () => {
+    const marker = createOrderMarker();
+    const size = new Box3().setFromObject(marker.object).getSize(new Vector3());
+    expect(size.x).toBeGreaterThanOrEqual(0.8);
+    expect(size.y).toBeGreaterThanOrEqual(0.7);
   });
 });

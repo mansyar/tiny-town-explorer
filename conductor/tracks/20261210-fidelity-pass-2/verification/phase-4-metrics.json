@@ -1,0 +1,70 @@
+{
+  "label": "Fidelity Pass 2 Phase 4 (FX Polish & Owner-Look Packet) - before tiles are Fidelity Pass 1 after-state frames (baseline); after tiles are live Phase 4 captures from the dev server (headless Chrome, 1500x1050, full-load probe 365 meshes). FX finish polish (puppy coat/eyes/collar/tag, litter bag sheen, crumpled-paper matte) is material-only and unit-verified (roughness/metalness carry no timing, intensity, or hook change); marker readability floors are pinned by Box3 extents tests in orderMarker.test.ts and puppyMarker.test.ts. Cached full-res frames for the PR packet live under .conductor/evidence/p2-live, p3-live, p4-live (uncommitted, NFR-5).",
+  "contactSheet": "phase-4-contact-sheet.png",
+  "sheetSize": [1232, 584],
+  "sheetBytes": 226847,
+  "views": [
+    {
+      "view": "before-ring (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-ring.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 980138
+    },
+    {
+      "view": "before-spray (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-spray.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 969310
+    },
+    {
+      "view": "before-pond-splash (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-pond-splash.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1136634
+    },
+    {
+      "view": "before-park (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-park.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 810309
+    },
+    {
+      "view": "after-spawn-live (Phase 4)",
+      "source": ".conductor/evidence/p4-live/shot-1.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 950637
+    },
+    {
+      "view": "after-spawn-live-2 (Phase 4)",
+      "source": ".conductor/evidence/p4-live/shot-2.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 945767
+    }
+  ],
+  "finalLiveProbe": {
+    "meshes": 365,
+    "visibleMeshes": 295,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 52314,
+    "note": "phase-4 full-load capture, identical town state to phase 3 (+FX finishes only); phase-2 baseline 349 meshes / 51882 tris"
+  },
+  "markerReadabilityFloors": {
+    "orderMarker": "Box3 >= 0.8 wide x 0.7 tall world units (orderMarker.test.ts)",
+    "heartMarker": "Box3 >= 0.4 wide world units (puppyMarker.test.ts)",
+    "pawMarker": "Box3 >= 0.28 span each ground axis (puppyMarker.test.ts)",
+    "note": "camera framing unchanged (FR-7), so world-size floors preserve the 48px screen floor at authored framings"
+  },
+  "fxPolish": "parkLitterFx bag roughness 0.65->0.55, tie 0.6->0.45, paper 0.8->0.9; puppyFx coat 0.7/0.65->0.78/0.72, eyes 0.35->0.2, collar 0.5->0.42, tag 0.35->0.3 roughness + 0.35 metalness. No timing, opacity-curve, colour, geometry, or hook changes (grep of src diff: zero timing-constant lines).",
+  "budgets": {
+    "distTotalKiB": 4302.9,
+    "precacheEntries": 50,
+    "precacheKiB": 4284.6,
+    "note": "report-only (NFR-1); +1 precache entry vs Pass 1 is the adopted driveway-long slab (phase 3)"
+  }
+}

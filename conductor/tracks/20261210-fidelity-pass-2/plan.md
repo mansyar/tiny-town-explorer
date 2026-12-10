@@ -77,14 +77,14 @@
 - **Covers:** FR-5, FR-6, FR-7, AC-5, AC-6, AC-7
 - **Touches:** `src/game/feedback/{abilityFx,targetRing,pondSplash}.ts*`, `src/game/mission/{fireFx,parkLitterFx,puppyFx,puppyMarker,orderMarker,helperTrace,sunFx,missionMarkers}.ts*`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: FX/marker swaps where assets benefit** — covers: FR-5
-  - [ ] **P4.T1.1: Swap/tune materials or assets with timing, intensity behavior, and hooks unchanged**
-  - [ ] **P4.T1.2: Confirm 48px marker readability against the richest backgrounds**
-- [ ] **P4.T2: Integrated owner-look packet** — covers: FR-6
-  - [ ] **P4.T2.1: Assemble before/after contact sheets for every named view; full-res PNGs to the PR packet**
-  - [ ] **P4.T2.2: Record final report-only cost figures (triangles, draw calls, precache, bundle)**
-- [ ] **P4.T3: Evidence and behavior audits** — covers: FR-6, FR-7
-  - [ ] **P4.T3.1: Audit committed media sizes per phase (bounded growth verified)**
-  - [ ] **P4.T3.2: Diff review confirming no gameplay/FSM/input/timing/layout changes**
+- [x] **P4.T1: FX/marker swaps where assets benefit** — covers: FR-5
+  - [x] **P4.T1.1: Swap/tune materials or assets with timing, intensity behavior, and hooks unchanged**
+  - [x] **P4.T1.2: Confirm 48px marker readability against the richest backgrounds**
+- [x] **P4.T2: Integrated owner-look packet** — covers: FR-6
+  - [x] **P4.T2.1: Assemble before/after contact sheets for every named view; full-res PNGs to the PR packet**
+  - [x] **P4.T2.2: Record final report-only cost figures (triangles, draw calls, precache, bundle)**
+- [x] **P4.T3: Evidence and behavior audits** — covers: FR-6, FR-7
+  - [x] **P4.T3.1: Audit committed media sizes per phase (bounded growth verified)**
+  - [x] **P4.T3.2: Diff review confirming no gameplay/FSM/input/timing/layout changes**
