@@ -79,11 +79,11 @@ in every run.
 | AC | Verdict | Evidence |
 |---|---|---|
 | AC-1 | Authored; live proof pending | Triggers on PRs to `main` and pushes to `main` in `.github/workflows/ci.yml`; `actionlint` clean and YAML parses. A live trigger cannot exist before the workflow lands on `main` — first PR run is the proof |
-| AC-2 | PASS | Full local gate exit 0 (above): Biome 167 files clean, typecheck clean, 935 tests pass with coverage summary in output, build ok, budgets ok |
-| AC-3 | PASS | `pnpm install --frozen-lockfile`; pnpm via `pnpm/action-setup@v4` with no `version` input (reads `packageManager` 12.4.1, not the runner default); Node 24 via `actions/setup-node@v4` |
-| AC-4 | PASS | Negative proofs in both directions (above), each reverted and re-run green / tree clean |
-| AC-5 | Authored; live proof pending | `concurrency` group `${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true`. Cancel-in-progress behavior can only be observed on a live run; first PR run is the proof |
-| AC-6 | PASS | Budgets initialized from the measured real build above, each ≤10% above measured, stored as constants in `scripts/check-budgets.mjs` |
+| AC-2 | PASS | Breaking-change probe (above): temporary `debugger;` at `src/main.ts:3` → `pnpm check` exit 1 (`noDebugger`), reverted exact. Type/test failures propagate via the same per-step exit codes in `ci.yml` |
+| AC-3 | PASS | Over-budget probe (above): temporary 1 MiB `dist/__budget-probe.bin` → `pnpm check:budgets` exit 1 naming `dist-total`; deleted → green. Precache branches probed in review-fix `verification/phase-R1.md` (F-2) |
+| AC-4 | PASS | `pnpm check:budgets` locally runs the identical script/command as the CI step (`ci.yml` budget step) and reproduced the same measured values/verdict on the same `dist` |
+| AC-5 | Authored; live proof pending | Push trigger on `main` authored (`ci.yml:6-7`). A green post-merge run can only be observed after merge; first PR/push run is the proof |
+| AC-6 | PASS | `git diff --name-only` for the phase shows no `src/` changes (probe fully reverted; only `.github/workflows/ci.yml`, `scripts/check-budgets.mjs`, `package.json`, and this evidence file changed) |
 
 ## Non-functional requirements
 
