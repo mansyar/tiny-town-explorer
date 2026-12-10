@@ -16,7 +16,7 @@ import type { PondDucks } from './pondDucks';
 import { createPondDucks } from './pondDucks';
 import { createSessionSeed, deriveSubSeed, normalizeSessionSeed } from './sessionSeed';
 import type { TownGrid } from './townGrid';
-import { planTown } from './townLayout';
+import { parkedFootprintsForPlan, planTown } from './townLayout';
 import type { TownMount } from './townRenderer';
 import { mountTown } from './townRenderer';
 import type { Vec2 } from './townTypes';
@@ -182,8 +182,10 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // The seeded plan: `planTown` derives its own parked-car (salt 2) and
     // dressing (salt 3) sub-seeds from the one session seed, so the town
     // `mountTown` builds varies per boot while an explicit session seed
-    // still replays it exactly (FR-1, FR-3, FR-4).
-    const town = await mountTown(grid, library, planTown(grid, sessionSeed), {
+    // still replays it exactly (FR-1, FR-3, FR-4). The plan is retained so
+    // collision can publish each parked car's mounted-kind hitbox below.
+    const plan = planTown(grid, sessionSeed);
+    const town = await mountTown(grid, library, plan, {
       // Add the synchronous base as soon as the renderer has it. The later
       // shadows, ducks, traffic actors, and car still join the same group.
       onBaseReady: (group) => deps.scene.add(group),
@@ -223,9 +225,15 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // The town group was added from the base-ready seam above.
 
     // Hitboxes come from the same measured models the town just mounted, so the
-    // car cannot disagree with the art about where a wall is. The wanderers are
-    // the one live feed: crashable like a cone, re-read every sweep.
-    const statics = collectObstacles(grid, town.houseFootprints);
+    // car cannot disagree with the art about where a wall is: measured house
+    // footprints, and each parked car's mounted-kind box from the seeded plan
+    // (FR-3). The wanderers are the one live feed: crashable like a cone,
+    // re-read every sweep.
+    const statics = collectObstacles(
+      grid,
+      town.houseFootprints,
+      parkedFootprintsForPlan(grid, plan),
+    );
     const vehicle = createVehicleMotor({
       obstacles: statics,
       dynamicObstacles: () => slots.traffic?.footprints() ?? [],

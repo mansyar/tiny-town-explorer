@@ -1,5 +1,10 @@
 import type { TownGrid } from '../town/townGrid';
-import { HOUSE_LOT_FIT, type HouseFootprint, type Vec2 } from '../town/townTypes';
+import {
+  HOUSE_LOT_FIT,
+  type HouseFootprint,
+  type ParkedFootprint,
+  type Vec2,
+} from '../town/townTypes';
 
 /**
  * What the car can run into, and where it first touches.
@@ -89,10 +94,17 @@ export interface Depenetration {
  * none is an error: a prop nobody can hit is a prop the car drives clean
  * through, which is what parked cars did before they were returned here
  * (FR5).
+ *
+ * `parkedFootprints`, keyed by prop id, replaces the grid's authored-kind
+ * footprint for those cars: a seeded session plan may mount a different kind
+ * at a spot, and collision must sweep the mounted kind's box — the art the
+ * kid sees — not the authored one's. Without it, a parked car keeps the
+ * grid's footprint.
  */
 export function collectObstacles(
   grid: TownGrid,
   houseFootprints?: ReadonlyMap<string, HouseFootprint>,
+  parkedFootprints?: ReadonlyMap<string, ParkedFootprint>,
 ): readonly Obstacle[] {
   // The lot cap is only a fallback for callers with no mounted art to measure
   // (tests, headless use). It bounds a model's widest axis alone, so a box built
@@ -127,8 +139,10 @@ export function collectObstacles(
       // reach (FR5). The grid has already turned the footprint by the car's
       // yaw, so this stays axis-aligned. Crashable either way: it bonks and the
       // car carries on, which is also what keeps the puppy's reachability rule
-      // (which samples buildings alone) honest.
-      const footprint = prop.footprint;
+      // (which samples buildings alone) honest. A seeded plan's mounted-kind
+      // box wins over the authored one (FR-3); without a plan, the authored
+      // footprint is the box.
+      const footprint = parkedFootprints?.get(prop.id) ?? prop.footprint;
       if (footprint === undefined) {
         throw new Error(
           `${prop.id} has neither a collision radius nor a footprint, so nothing can hit it`,

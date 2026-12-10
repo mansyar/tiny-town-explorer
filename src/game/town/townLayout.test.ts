@@ -449,27 +449,37 @@ describe('planTown — session variety (seeded dressing)', () => {
     }
   });
 
+  /**
+   * Assert one seeded greenery placement swaps in a same-or-smaller model at
+   * a quarter-turn yaw: no larger on either axis than the authored model, so
+   * the slot keeps its authored clearance envelope for every seed.
+   */
+  function expectSameOrSmaller(placement: ModelPlacement) {
+    const authoredModel = placement.name.split('-')[1] ?? '';
+    const chosen = modelByUrl.get(placement.url) ?? '';
+    const authoredHalf = halfExtents[authoredModel];
+    const chosenHalf = halfExtents[chosen];
+    expect(authoredHalf, placement.name).toBeDefined();
+    expect(chosenHalf, `${placement.name} -> ${chosen}`).toBeDefined();
+    // Per-axis (review F-02): a max-axis comparison would let a model larger
+    // on one axis slip through while smaller on the other.
+    const chosenAxes = chosenHalf ?? [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    const authoredAxes = authoredHalf ?? [0, 0];
+    expect(chosenAxes[0], placement.name).toBeLessThanOrEqual(authoredAxes[0] ?? 0);
+    expect(chosenAxes[1], placement.name).toBeLessThanOrEqual(authoredAxes[1] ?? 0);
+    if (authoredModel === 'planter') {
+      expect(chosen, placement.name).not.toBe('pine');
+    }
+    const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2));
+    expect(placement.yaw, placement.name).toBeCloseTo(turns * (Math.PI / 2), 6);
+    expect(turns % 4, placement.name).toBeGreaterThanOrEqual(0);
+    expect(turns, placement.name).toBeLessThanOrEqual(3);
+  }
+
   it('only swaps in a same-or-smaller model at a quarter-turn yaw, for every seed', () => {
     for (const seed of seeds) {
       for (const placement of greeneryOf(planTown(grid, seed))) {
-        const authoredModel = placement.name.split('-')[1] ?? '';
-        const chosen = modelByUrl.get(placement.url) ?? '';
-        const authoredHalf = halfExtents[authoredModel];
-        const chosenHalf = halfExtents[chosen];
-        expect(authoredHalf, placement.name).toBeDefined();
-        expect(chosenHalf, `${placement.name} -> ${chosen}`).toBeDefined();
-        // No larger on either axis than the authored model, at either yaw:
-        // the slot keeps its authored clearance envelope for every seed.
-        expect(Math.max(...(chosenHalf ?? [0]))).toBeLessThanOrEqual(
-          Math.max(...(authoredHalf ?? [0])),
-        );
-        if (authoredModel === 'planter') {
-          expect(chosen, placement.name).not.toBe('pine');
-        }
-        const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2));
-        expect(placement.yaw, placement.name).toBeCloseTo(turns * (Math.PI / 2), 6);
-        expect(turns % 4, placement.name).toBeGreaterThanOrEqual(0);
-        expect(turns, placement.name).toBeLessThanOrEqual(3);
+        expectSameOrSmaller(placement);
       }
     }
   });

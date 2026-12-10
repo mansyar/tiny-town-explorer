@@ -10,6 +10,7 @@ import type { TownGrid } from './townGrid';
 import type {
   Direction,
   ParkedCarKind,
+  ParkedFootprint,
   RoadConnections,
   RoadShape,
   TileKind,
@@ -23,6 +24,7 @@ import {
   PARKED_CAR_FIT,
   PARKED_CAR_KINDS,
   PARKED_CAR_SEAT_HEIGHT,
+  parkedCarFootprint,
 } from './townTypes';
 
 /**
@@ -475,6 +477,47 @@ export function planTown(grid: TownGrid, seed?: number): TownPlan {
   });
 
   return { placements };
+}
+
+/**
+ * The hitboxes for the parked cars a plan actually mounted, keyed by prop id.
+ *
+ * Each box derives from the kind the plan chose at that spot — the seeded
+ * kind when the plan is seeded, the authored kind otherwise — so the box
+ * collision sweeps is the art the kid sees for every seed. The grid keeps
+ * publishing only the authored-kind footprint, so the town data itself stays
+ * seed-independent (FR-6); mounting hands this map to `collectObstacles`,
+ * which prefers it over the authored footprint, the same seam
+ * `houseFootprints` uses for houses. A spot the plan does not cover keeps
+ * the authored footprint.
+ */
+export function parkedFootprintsForPlan(
+  grid: TownGrid,
+  plan: TownPlan,
+): ReadonlyMap<string, ParkedFootprint> {
+  const kindByUrl = new Map(
+    PARKED_CAR_KINDS.map((kind) => [PARKED_CAR_MODELS[kind], kind] as const),
+  );
+  const footprints = new Map<string, ParkedFootprint>();
+  for (const prop of grid.props) {
+    if (!isParkedCarKind(prop.kind)) {
+      continue;
+    }
+    const placement = plan.placements.find(
+      (candidate): candidate is ModelPlacement =>
+        candidate.kind === 'model' && candidate.name === prop.id,
+    );
+    const kind = placement === undefined ? undefined : kindByUrl.get(placement.url);
+    if (placement === undefined || kind === undefined) {
+      continue;
+    }
+    const { halfX, halfZ } = parkedCarFootprint(kind, placement.yaw);
+    footprints.set(prop.id, {
+      halfX: halfX * grid.tileSize,
+      halfZ: halfZ * grid.tileSize,
+    });
+  }
+  return footprints;
 }
 
 /** Re-exported so callers can iterate the same order the plan uses. */

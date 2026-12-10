@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { PARKED_CAR_MODELS } from '../assets/modelRegistry';
 import type { TownGrid } from '../town/townGrid';
 import { createTownGrid } from '../town/townGrid';
+import {
+  type ModelPlacement,
+  parkedFootprintsForPlan,
+  planTown,
+} from '../town/townLayout';
 import { TOWN_MAP } from '../town/townMap';
 import {
   HOUSE_LOT_FIT,
   isParkedCarKind,
   PARKED_CAR_FIT,
+  PARKED_CAR_KINDS,
   PROP_COLLISION_RADIUS,
+  parkedCarFootprint,
   parkedCarHalfExtents,
 } from '../town/townTypes';
 import {
@@ -29,6 +37,51 @@ const parkedCars = grid.props.filter((prop) => isParkedCarKind(prop.kind));
 /** The centre of the street tile a parked car stands on. */
 function streetCentre(prop: (typeof parkedCars)[number]) {
   return grid.tileToWorld(prop.tile);
+}
+
+/** The parked kind each bundled car model URL mounts, for seeded-plan checks. */
+const SEEDED_KIND_BY_URL = new Map(
+  PARKED_CAR_KINDS.map((kind) => [PARKED_CAR_MODELS[kind], kind] as const),
+);
+
+/**
+ * Assert one seeded plan's runtime parked boxes are its mounted kinds' boxes.
+ * Returns whether any spot reseated its kind, so the sweep stays meaningful.
+ */
+function expectSeededParkedBoxes(seed: number): boolean {
+  const plan = planTown(grid, seed);
+  const obstacles = collectObstacles(
+    grid,
+    undefined,
+    parkedFootprintsForPlan(grid, plan),
+  );
+  let sawSeededKind = false;
+  for (const prop of parkedCars) {
+    const placement = plan.placements.find(
+      (candidate): candidate is ModelPlacement =>
+        candidate.kind === 'model' && candidate.name === prop.id,
+    );
+    const kind =
+      placement === undefined ? undefined : SEEDED_KIND_BY_URL.get(placement.url);
+    if (placement === undefined || kind === undefined) {
+      throw new Error(`seed ${seed} mounted no parked car at ${prop.id}`);
+    }
+    const expected = parkedCarFootprint(kind, placement.yaw);
+    const box = obstacles.find((obstacle) => obstacle.id === prop.id);
+    expect(box?.shape.kind, `seed ${seed} ${prop.id}`).toBe('box');
+    expect(
+      box?.shape.kind === 'box' && box.shape.halfX,
+      `seed ${seed} ${prop.id}`,
+    ).toBeCloseTo(expected.halfX * grid.tileSize);
+    expect(
+      box?.shape.kind === 'box' && box.shape.halfZ,
+      `seed ${seed} ${prop.id}`,
+    ).toBeCloseTo(expected.halfZ * grid.tileSize);
+    if (kind !== prop.kind) {
+      sawSeededKind = true;
+    }
+  }
+  return sawSeededKind;
 }
 
 /** A loose obstacle set for the sweep tests, at known distances. */
@@ -70,6 +123,27 @@ describe('collectObstacles', () => {
     expect(house?.shape.kind === 'box' && house.shape.halfZ).toBeCloseTo(0.43);
     // A house the measurement did not cover keeps the cap, not nothing.
     expect(unfitted?.shape.kind === 'box' && unfitted.shape.halfX).toBeCloseTo(cap);
+  });
+
+  it('sweeps the seeded kind box for parked cars when given the plan map', () => {
+    const reseated = [0, 1, 42, 20261211, -7, 3.7].map(expectSeededParkedBoxes);
+    // The sweep is only meaningful if some seed actually reseats a kind.
+    expect(reseated.some(Boolean)).toBe(true);
+  });
+
+  it('keeps the authored footprint for parked cars when no plan map is given', () => {
+    for (const prop of parkedCars) {
+      if (prop.footprint === undefined) {
+        throw new Error(`${prop.id} publishes no authored footprint`);
+      }
+      const box = town.find((obstacle) => obstacle.id === prop.id);
+      expect(box?.shape.kind === 'box' && box.shape.halfX, prop.id).toBeCloseTo(
+        prop.footprint.halfX,
+      );
+      expect(box?.shape.kind === 'box' && box.shape.halfZ, prop.id).toBeCloseTo(
+        prop.footprint.halfZ,
+      );
+    }
   });
 
   it('gives every prop the collision radius the grid already publishes', () => {
