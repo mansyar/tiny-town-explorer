@@ -82,9 +82,11 @@ the *wiring* — a burst clock nobody ticked, a mission update nobody called —
 while the logic beneath it was fully covered. That is why `conductor/workflow.md`
 splits the two.
 
-On top of that sits the **game controller**, `src/game/game.ts`. It owns the
-world — the model library, the town, the car, the traffic, the pond, every
-mission subsystem and feedback object — and it reaches the page only through
+On top of that sits the **game controller**, `src/game/game.ts`. It assembles
+the world — the model library, the town, the car, the traffic, the pond, every
+mission subsystem and feedback object — from five seams (vehicle requests,
+FX/audio wiring, mission wiring, input routing, town mounting) that each own
+their rules behind narrow deps, and it reaches the page only through
 four narrow ports (`audio`, `hud`, `scene`, `camera`) that `main.ts` supplies.
 `main.ts` is the edge and nothing else: the renderer, the camera rig, the parent
 panel and install hint, the input router, the audio engine, and the wiring
@@ -103,17 +105,17 @@ loop and offers exactly one full-page reload.
 
 ```
 src/game/
-  game.ts     the controller: the world, the session rules, the frame
+  game.ts     the controller: interfaces, seam assembly, the frame
   assets/     kit loading and the model registry
   audio/      Web Audio engine, schedules and samples
   collision/  hitboxes and the sweep that resolves a bonk
-  feedback/   tap rings, ability bursts
+  feedback/   tap rings, ability bursts, the fx/audio wiring seam
   hud/        vehicle switcher, parent gate and panel, install hint, boot state
-  input/      tap resolution (raycast, dead zone, newest-tap-wins)
-  mission/    fire state machine, pacing, helper hand, fire and sun visuals
+  input/      tap resolution (raycast, dead zone, newest-tap-wins), routing seam
+  mission/    fire state machine, pacing, helper hand, fire and sun visuals, wiring seam
   path/       road-first pathfinding
-  town/       map data, grid, layout, renderer
-  vehicle/    the fleet's rules, the motor, the actor
+  town/       map data, grid, layout, renderer, mounting seam
+  vehicle/    the fleet's rules, the motor, the actor, the request queue
 ```
 
 ## Art and sound
