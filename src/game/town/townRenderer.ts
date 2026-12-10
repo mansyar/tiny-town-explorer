@@ -202,9 +202,8 @@ async function mountModel(
   object.rotation.y = placement.yaw;
   object.name = placement.name;
   // The library sets a shadow flag on every mesh it prepares, so a placement
-  // that opts out has to undo it here — an opted-out car that still cast would
-  // pay for the shadow pass it exists to avoid, and its blob would double up
-  // with a real shadow on the same patch of ground (FR7).
+  // that opts out (the road tiles, which are the ground itself) has to undo it
+  // here — otherwise the ground would cast onto itself.
   if (placement.castsShadow !== undefined) {
     object.traverse((node) => {
       if (node instanceof Mesh) {

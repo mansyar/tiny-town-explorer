@@ -1,10 +1,6 @@
 import type { Obstacle } from '../collision/collision';
 import type { TownGrid } from '../town/townGrid';
-import {
-  parkedCarFittedHeight,
-  parkedCarHalfExtents,
-  type TileCoord,
-} from '../town/townTypes';
+import { parkedCarHalfExtents, type TileCoord } from '../town/townTypes';
 import { createVehicleMotor } from '../vehicle/vehicleMotor';
 import { createTrafficBrain, type TrafficBrain } from './trafficBrain';
 
@@ -73,19 +69,6 @@ export function trafficActorHalfExtents(kind: TrafficActorKind): TrafficActorExt
     return CREATURE_EXTENTS[kind];
   }
   return parkedCarHalfExtents(kind);
-}
-
-/** The blob-shadow height for one ambient actor profile. */
-export function trafficActorFittedHeight(kind: TrafficActorKind): number {
-  // The creatures are measured to their ear tips, so a hopping rabbit throws
-  // the same sun-offset shadow its height would really cast.
-  if (kind === 'cat') {
-    return 0.26;
-  }
-  if (kind === 'rabbit') {
-    return 0.37;
-  }
-  return parkedCarFittedHeight(kind);
 }
 
 export interface TrafficSystemOptions {

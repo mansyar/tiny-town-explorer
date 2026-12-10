@@ -20,8 +20,8 @@ import type { TrafficActorKind, TrafficPose } from './trafficSystem';
  *
  * Car Kit actors keep the existing fitted model path. The small creatures use
  * the same low-poly primitive language as the pond ducks: no new GLB, no tap
- * identity, and no real shadow-map casters because the shared traffic blobs
- * carry their grounding.
+ * identity, and real shadow-map casters on every mesh, so their grounding is
+ * the same sun-thrown cast shadow every other actor gets.
  */
 
 type CreatureKind = Extract<TrafficActorKind, 'cat' | 'rabbit'>;
@@ -64,7 +64,6 @@ export async function mountTrafficActors(
         fitLength: PARKED_CAR_FIT,
       },
     );
-    disableRealShadows(vehicleActor.object);
     actors.push({
       object: vehicleActor.object,
       sync: () => {
@@ -156,6 +155,9 @@ function buildCreature(name: string, parts: readonly CreaturePart[]): Group {
     }
     const mesh = new Mesh(merged, material);
     mesh.name = bucket.name;
+    // Real casters: the creature's own silhouette is its grounding shadow.
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
 
@@ -324,7 +326,6 @@ function createRabbit(): Group {
 /** Creates a visual-only primitive actor and keeps its pose in sync. */
 function createCreatureActor(kind: CreatureKind, pose: TrafficPose): MountedActor {
   const object = kind === 'cat' ? createCat() : createRabbit();
-  disableRealShadows(object);
   const phase = kind === 'cat' ? 0 : 1.4;
   let time = 0;
 
@@ -345,10 +346,4 @@ function createCreatureActor(kind: CreatureKind, pose: TrafficPose): MountedActo
       object.scale.set(spread, squash, spread);
     },
   };
-}
-
-function disableRealShadows(object: Group): void {
-  object.traverse((node) => {
-    node.castShadow = false;
-  });
 }

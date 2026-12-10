@@ -189,7 +189,7 @@ describe('planTown — houses and props', () => {
     }
   });
 
-  it('keeps roads and non-car props out of the shadow-map pass', () => {
+  it('keeps road tiles out of the shadow-map pass: they are the ground', () => {
     for (const placement of plan.placements) {
       if (placement.kind !== 'model') {
         continue;
@@ -198,23 +198,14 @@ describe('planTown — houses and props', () => {
         expect(placement.castsShadow, placement.name).toBe(false);
       }
     }
-    for (const prop of grid.props) {
-      if (!isParkedCarKind(prop.kind)) {
-        expect(models(prop.id)?.castsShadow, prop.id).toBe(false);
-      }
-    }
   });
 
-  it('keeps parked cars out of the shadow-map pass (FR7)', () => {
-    // The blob shadow exists because four more casters means re-rendering the
-    // town per frame into a 1024 map. The library forces castShadow on every
-    // mesh it prepares, so if a placement cannot say "not me", every car casts
-    // a real shadow *as well as* its blob and the cost is paid twice.
+  it('casts real shadow-map shadows from parked cars and every grounding prop (FR7)', () => {
+    // Grounding is the shadow map's job now: a parked car casts its real
+    // silhouette shadow, and so do the small props (trees, cones, poles,
+    // dumpster) that used to sit shadowless beside the houses that cast.
     for (const prop of grid.props) {
-      if (!isParkedCarKind(prop.kind)) {
-        continue;
-      }
-      expect(models(prop.id)?.castsShadow, prop.id).toBe(false);
+      expect(models(prop.id)?.castsShadow, prop.id).toBe(true);
     }
     // Everything else keeps casting: a house with no shadow reads as pasted on.
     for (const house of grid.houses) {

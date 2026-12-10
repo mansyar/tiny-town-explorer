@@ -86,6 +86,14 @@ function createDuck(): Object3D {
     group.add(dot);
   }
 
+  // Real casters: the duck's own silhouette grounds it on the pond edge.
+  group.traverse((node) => {
+    if (node instanceof Mesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+
   return group;
 }
 

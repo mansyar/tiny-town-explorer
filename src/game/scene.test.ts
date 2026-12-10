@@ -53,10 +53,13 @@ describe('createScene', () => {
       expect(sun.color.getHex()).toBe(0xfff2d8);
       expect(sun.position.y).toBeGreaterThan(0);
       expect(sun.castShadow).toBe(true);
-      expect(sun.shadow.mapSize.x).toBe(1024);
-      expect(sun.shadow.mapSize.y).toBe(1024);
+      expect(sun.shadow.mapSize.x).toBe(2048);
+      expect(sun.shadow.mapSize.y).toBe(2048);
       expect(sun.shadow.bias).toBe(-0.0005);
-      expect(sun.shadow.normalBias).toBe(0.02);
+      expect(sun.shadow.normalBias).toBe(0.01);
+      // The snap lattice must stay derived from the map the light renders:
+      // texel = frustum width / map size, or the map would swim between cells.
+      expect(SUN_SHADOW_TEXEL).toBeCloseTo((2 * 5.5) / sun.shadow.mapSize.x, 12);
       // Shadow frustum is deliberately wider than the ~5.3-unit camera view,
       // while staying tight enough to exclude distant town casters.
       expect(sun.shadow.camera.right).toBe(5.5);

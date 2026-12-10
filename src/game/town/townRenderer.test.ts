@@ -314,9 +314,8 @@ describe('mountTown shadow casting', () => {
   });
 
   it('turns casting off for a placement that opts out, keeping what it receives', async () => {
-    // A parked car takes a blob shadow instead of a real one: it is translucent
-    // and offset along the sun, and a real shadow underneath would double-darken
-    // the same patch of ground.
+    // The road tiles opt out: they are the ground itself, so casting would
+    // shadow the street they pave.
     const plan: TownPlan = {
       placements: [
         {

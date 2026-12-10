@@ -8,7 +8,11 @@ import type { TrafficPose } from './trafficSystem';
 /** A box standing on its origin, for the civilian-car poses in these cases. */
 function carModel(): Group {
   const group = new Group();
-  group.add(new Mesh(new BoxGeometry(0.5, 0.4, 0.9)));
+  const mesh = new Mesh(new BoxGeometry(0.5, 0.4, 0.9));
+  // Mirror the real library, which prepares every model casting shadows.
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
   return group;
 }
 
@@ -36,7 +40,8 @@ function standardMaterials(root: Group): MeshStandardMaterial[] {
     if (node instanceof Mesh) {
       expect(node.material).toBeInstanceOf(MeshStandardMaterial);
       found.push(node.material as MeshStandardMaterial);
-      expect(node.castShadow).toBe(false);
+      // Creatures ground themselves with real shadow-map casts.
+      expect(node.castShadow).toBe(true);
     }
   });
   return found;
@@ -79,7 +84,7 @@ describe('mountTrafficActors creatures', () => {
     expect(size.y).toBeLessThanOrEqual(0.37 + 0.02);
   });
 
-  it('keeps the civilian cars on the vehicle-actor seam with blob grounding', async () => {
+  it('mounts the civilian cars casting real shadow-map shadows', async () => {
     const pose: TrafficPose = {
       id: 'traffic-0',
       kind: 'parkedSedan',
@@ -92,10 +97,10 @@ describe('mountTrafficActors creatures', () => {
     const car = actors.objects[0];
     expect(car?.position.x).toBeCloseTo(1, 6);
     expect(car?.position.z).toBeCloseTo(2, 6);
-    // Ambient cars ride their blobs, never the shadow map.
+    // Ambient cars cast real silhouette shadows, like the hero fleet.
     car?.traverse((node) => {
       if (node instanceof Mesh) {
-        expect(node.castShadow).toBe(false);
+        expect(node.castShadow).toBe(true);
       }
     });
   });

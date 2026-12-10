@@ -21,38 +21,28 @@ export const SKY_COLOR = 0x87ceeb;
 const SUN_SHADOW_EXTENT = 5.5;
 
 /**
- * Where the sun stands, in world units. Shared rather than private because it
- * is not only the light's business: a flat blob shadow has to land where the
- * sun would actually throw it, so anything that fakes a shadow reads the
- * direction from here instead of hard-coding it and drifting from the light.
+ * Where the sun stands, in world units. The light travels along
+ * `-SUN_POSITION`, so every real shadow falls toward negative x and z at
+ * 1.2 / 0.9 units per unit of caster height. Exported for tests that pin the
+ * sun's placement; shadows themselves are all cast by the shadow map.
  */
 export const SUN_POSITION = { x: 12, y: 10, z: 9 } as const;
 
 /**
- * Where the sun throws the shadow of a point `height` above the ground, in
- * world x/z.
- *
- * The light travels along `-SUN_POSITION`, so a point at height `h` lands at
- * `-(x, z) / y * h` — for this sun, 1.2 and 0.9 units of shadow per unit of
- * height, toward **negative** x and z. The sign is the whole point: a shadow
- * falls away from the light, so an offset the other way makes a fake shadow
- * point into the sun and contradict every real one beside it.
+ * Resolution of the sun's shadow map, in texels per side. 2048 over the
+ * ±5.5 frustum gives a ~0.0054-unit texel — half the cell of the old 1024
+ * map — so a moving car's silhouette shadow stays crisp and contact-true
+ * instead of chunky. The frustum extent is unchanged, so coverage does not
+ * shrink.
  */
-export function sunGroundOffset(height: number): {
-  readonly x: number;
-  readonly z: number;
-} {
-  return {
-    x: (-SUN_POSITION.x / SUN_POSITION.y) * height,
-    z: (-SUN_POSITION.z / SUN_POSITION.y) * height,
-  };
-}
+export const SUN_SHADOW_MAP_SIZE = 2048;
 
 /**
  * One shadow-map cell on the ground, in world units: the frustum's width
- * divided across its 1024-texel map.
+ * divided across its map. Kept derived from the extent and map size so the
+ * snap lattice can never drift from the map the light actually renders.
  */
-export const SUN_SHADOW_TEXEL = (2 * SUN_SHADOW_EXTENT) / 1024;
+export const SUN_SHADOW_TEXEL = (2 * SUN_SHADOW_EXTENT) / SUN_SHADOW_MAP_SIZE;
 
 // The shadow map's own grid runs along the shadow camera's axes rather than
 // the town's, so the focus is rounded onto that lattice — which is what keeps
@@ -166,7 +156,7 @@ function createLights(): {
   sun.name = 'sunLight';
   sun.position.set(SUN_POSITION.x, SUN_POSITION.y, SUN_POSITION.z);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(SUN_SHADOW_MAP_SIZE, SUN_SHADOW_MAP_SIZE);
   sun.shadow.camera.left = -SUN_SHADOW_EXTENT;
   sun.shadow.camera.right = SUN_SHADOW_EXTENT;
   sun.shadow.camera.top = SUN_SHADOW_EXTENT;
@@ -174,7 +164,10 @@ function createLights(): {
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 60;
   sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.02;
+  // Half the old 1024 map's 0.02: the texel halved, so the same ~2-texel
+  // acne guard now offsets receivers half as far — small casters (ducks,
+  // creatures) keep contact shadows instead of peter-panning off the ground.
+  sun.shadow.normalBias = 0.01;
   // The shadow camera is built from its bounds at construction, so widened
   // bounds need an explicit projection refresh or shadows clip at +-5 units.
   sun.shadow.camera.updateProjectionMatrix();

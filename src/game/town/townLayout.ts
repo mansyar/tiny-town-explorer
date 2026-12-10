@@ -82,9 +82,9 @@ export interface ModelPlacement {
    * Whether this placement's meshes join the shadow-map pass.
    *
    * The library forces `castShadow` on every mesh it prepares, so a placement
-   * that should *not* cast — a parked car, which carries a flat blob instead
-   * (FR7) — has to be able to say so. Absent means leave the library's setting
-   * alone.
+   * that should *not* cast — a road tile, which is itself the ground the
+   * shadows land on — has to be able to say so. Absent means leave the
+   * library's setting alone.
    */
   readonly castsShadow?: boolean;
   /**
@@ -296,11 +296,10 @@ export function planTown(grid: TownGrid): TownPlan {
       // placement authored, so it lies along its own street; upright props stay
       // axis-aligned.
       yaw: prop.yaw ?? (prop.kind === 'tree' ? (index % 4) * QUARTER_TURN : 0),
-      // Static props stay out of the shadow map. Parked cars already carry a
-      // merged blob shadow; the other small props do not need a second pass
-      // through the 1024 map, and their silhouettes remain readable in the
-      // scene's normal lighting.
-      castsShadow: false,
+      // Every prop grounds the scene with a real shadow-map cast — parked
+      // cars included, so their silhouette shadows match the sun exactly
+      // like the houses' do.
+      castsShadow: true,
       // A parked car is fitted to the same cap its footprint was derived from,
       // so the art the kid sees is the box collision sweeps (FR2, FR9), and
       // seats on the kerb top rather than the ground. Not a building: it

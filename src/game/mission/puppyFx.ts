@@ -151,5 +151,14 @@ export function createPuppy(): Object3D {
   tail.rotation.z = -0.9;
   group.add(tail);
 
+  // Real casters: the pup grounds itself with its own cast shadow wherever
+  // the mission sets it down (street, pavement or doorstep).
+  group.traverse((node) => {
+    if (node instanceof Mesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+
   return group;
 }
