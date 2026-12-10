@@ -399,6 +399,25 @@ errand.
     were not performed; they are recorded as outstanding in `docs/playtest.md`
     and in the track review, not marked done by proxy.
 
+- **Fidelity pass 1 (added 2026-12-10):** visual-only enrichment, no
+  gameplay/physics/FSM/input/routing/timing/camera/text change and no new
+  asset (precache still 49 entries; dist-total 4283.32 KiB, report-only).
+  The renderer now uses `PCFSoftShadowMap` plus `NeutralToneMapping` at
+  exposure 1.15 (`src/main.ts`), and daylight is rebalanced in `scene.ts`
+  (hemisphere 1.1 → 0.65, sun 2.6 → 3.0; `SUN_POSITION`, shadow extent/texel
+  snap, map size and biases unchanged). Town ground quads carry seeded
+  procedural `DataTexture` surfaces (lot blotch/speckle, park mowing stripes,
+  rippled pond with sandy shore) via the additive `GroundPlacement.surface`
+  seam, and mounted kit models plus vehicle/ambient actors get per-instance
+  material clones with category/per-part roughness — shared library
+  templates are never mutated and clones are disposed with their mount or
+  actor (`VehicleActor.dispose`, called on swap/discard). FX and mission
+  markers are material/colour-only enrichments (per-bit burst palettes,
+  flame core, amber inner ring and trace halos, cone rim/cherry, two-tone
+  paw, collar/tag) with every timing/intensity curve pinned by the
+  pre-existing tests. Gates after the pass: 965 tests / 72 files, overall
+  coverage 94.42% statements / 89.92% branches.
+
 ## Audio
 - **Web Audio API, no wrapper library** — synthesized ice-cream jingle via
   oscillators; CC0 samples decoded to AudioBuffers. First-tap unlock,
