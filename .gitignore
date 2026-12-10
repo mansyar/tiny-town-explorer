@@ -20,3 +20,6 @@ Thumbs.db
 .freebuff/
 # Python bytecode from the Blender recipe checks
 __pycache__/
+
+# Conductor runtime state (backups, evidence, run state — never committed)
+.conductor/
