@@ -14,6 +14,10 @@ import {
   shouldShowHint,
 } from './game/hud/installHint';
 import { createParentPanel } from './game/hud/parentPanel';
+import {
+  createParentPreferenceStore,
+  type PreferenceStorage,
+} from './game/hud/parentPreferences';
 import { createVehicleHud, type VehicleHud } from './game/hud/vehicleHud';
 import { createInputRouter, ndcFromPoint } from './game/input/inputRouter';
 import { calmGapOverride } from './game/mission/devCalmGap';
@@ -106,6 +110,28 @@ async function main(): Promise<void> {
   // makes any of it audible.
   const audio = createAudioEngine();
 
+  // The parent preferences, loaded once at boot: sound, helper hand and calm
+  // motion live in one versioned on-device record, and this store is the only
+  // writer (FR-1). Reaching `localStorage` itself can throw in locked-down
+  // webviews, so the store is built over whatever this page can offer — an
+  // absent or refusing storage simply means the session runs on defaults in
+  // memory, exactly like the install hint's session storage below.
+  let preferenceStorage: PreferenceStorage | null = null;
+  try {
+    preferenceStorage = window.localStorage;
+  } catch {
+    preferenceStorage = null;
+  }
+  const preferences = createParentPreferenceStore({
+    storage: preferenceStorage,
+    prefersReducedMotion: () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+  const savedPreferences = preferences.preferences();
+  // Saved sound applies before the first gesture unlocks anything: the engine
+  // remembers the mute and births silent when it is locked.
+  audio.setMuted(!savedPreferences.sfx);
+
   // The overlay sits on top of the canvas while loading, so the first gesture
   // a child makes belongs to the overlay rather than the world. Unlock from the
   // first pointerdown anywhere in the page, and only the first one, so that tap
@@ -158,6 +184,9 @@ async function main(): Promise<void> {
     grid,
     calmGap,
   });
+  // The saved helper choice is boot state like any other: the input router
+  // starts enabled, so a returning family starts with the hand they chose.
+  game.setHelperEnabled(savedPreferences.helper);
 
   // The parent settings, and the only way in: a three-second hold on the gear.
   const gate = createHoldGate();
@@ -171,6 +200,10 @@ async function main(): Promise<void> {
       game.setHelperEnabled(on);
     },
   });
+  // The panel is created at its default painting (everything on), so a saved
+  // choice has to be painted in before a parent ever opens it.
+  panel.setToggle('sfx', savedPreferences.sfx);
+  panel.setToggle('helper', savedPreferences.helper);
   document.body.append(panel.element);
   panel.element.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
@@ -286,6 +319,11 @@ async function main(): Promise<void> {
     // errand running before the HUD exists — the town would show a bell over
     // a busy town for the frame before `tickPacers` corrects it.
     hudControls.setErrandAvailable(!game.world.missions.isBusy());
+    // The speaker, likewise: the HUD is born unmuted and created after the
+    // panel and the audio engine, so its painted speaker is synced here too —
+    // the one creation-order hazard (FR-2) a saved mute would otherwise show
+    // as sound-on for the first frame a child could tap.
+    hudControls.setMuted(!savedPreferences.sfx);
   } catch (error) {
     // A failed initial load is a dead end by design, so clean up the things that
     // keep the page alive behind the retry icon: no ticking loop, no resize

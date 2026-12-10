@@ -20,16 +20,16 @@ coverage gate 80%.
 
 | Phase | Title | Status |
 |-------|-------|--------|
-| 1 | Preferences store & boot sync | pending |
+| 1 | Preferences store & boot sync | completed |
 | 2 | Panel calm toggle & writer reconciliation | pending |
 | 3 | Calm damping in FX & camera | pending |
 | 4 | Integrated verification & audits | pending |
 
 | Task | Title | Phase | Status |
 |------|-------|-------|--------|
-| P1.T1 | Versioned store module (no UI) | 1 | pending |
-| P1.T2 | Store tests: round-trip & failure fallbacks | 1 | pending |
-| P1.T3 | Boot sync of saved sound/helper to all surfaces | 1 | pending |
+| P1.T1 | Versioned store module (no UI) | 1 | completed |
+| P1.T2 | Store tests: round-trip & failure fallbacks | 1 | completed |
+| P1.T3 | Boot sync of saved sound/helper to all surfaces | 1 | completed |
 | P2.T1 | Icons-only calm toggle in parent panel | 2 | pending |
 | P2.T2 | All writers persist + sync through the store | 2 | pending |
 | P2.T3 | Panel/HUD sync tests | 2 | pending |
@@ -55,7 +55,7 @@ coverage gate 80%.
 - **Verification:** full gate; store unit tests prove round-trip + missing/corrupt/
   unknown-version/throwing-storage defaults (AC-1); boot-sync test/evidence shows
   saved muted/helper reflected on all surfaces (AC-2).
-- **Status:** pending
+- **Status:** completed — gate green 2026-12-10 (check, typecheck, coverage 93.79% lines, build, budgets report-only).
 
 ### Tasks
 

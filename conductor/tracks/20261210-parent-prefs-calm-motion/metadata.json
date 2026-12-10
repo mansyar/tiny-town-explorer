@@ -3,7 +3,7 @@
   "title": "Parent Preferences & Calm-Motion Mode",
   "type": "feature",
   "priority": "high",
-  "status": "new",
+  "status": "in_progress",
   "doc_sync": "pending",
   "created_at": "2026-12-10",
   "updated_at": "2026-12-10",
@@ -17,9 +17,9 @@
   "roadmap_items": ["RM-3", "RM-4"],
   "progress": {
     "total_phases": 4,
-    "completed_phases": 0,
+    "completed_phases": 1,
     "total_tasks": 12,
-    "completed_tasks": 0
+    "completed_tasks": 3
   },
   "checkpoint_sha": null,
   "checkpoint_branch": null,
