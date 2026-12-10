@@ -3,11 +3,14 @@
 ## Brand Personality
 A beloved toy, not a game: warm, chunky, calm, and endlessly patient.
 Tiny Town Explorers should feel like a wooden toy box — pleasant to touch,
-impossible to break, fun the hundredth time as the first.
+impossible to break, fun the hundredth time as the first. Fidelity first:
+richness and feel lead; size and performance optimization comes later.
 
 ## Visual Identity
-- **Aesthetic:** Clean, vibrant low-poly 3D built from Kenney CC0 assets;
-  soft daylight, gentle shadows, saturated pastels against a #87CEEB sky.
+- **Aesthetic:** Clean, vibrant 3D with fidelity first — Kenney CC0 is the
+  starting library, not a style ceiling; crafted materials, textures,
+  gradients, and real lighting and shadows are welcome. Soft daylight,
+  saturated pastels against a #87CEEB sky.
 - **Palette:** Cheerful primaries for vehicles and mission objects (red,
   pink, green, blue); soft greens and creams for the town; high contrast
   between interactive elements and background.

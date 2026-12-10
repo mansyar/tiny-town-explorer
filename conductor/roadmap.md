@@ -16,7 +16,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-1 | Add CI pipeline — lint, typecheck, tests, build, and precache-budget check on every PR | chore | high | — | — | user |
+| RM-1 | Add CI pipeline — lint, typecheck, tests, build, and precache report on every PR | chore | high | — | — | user |
 | RM-2 | Decompose `game.ts` (1,706 lines) into mission, input, and FX seams | refactor | high | — | — | user |
 | RM-3 | Persist parent-panel preferences (sound, helper hand) across sessions | feature | medium | — | — | user |
 
@@ -32,8 +32,8 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-7 | Slim first load — code-split the main chunk and transcode `engine-loop.wav` to compressed audio | chore | low | — | — | user |
-| RM-8 | Prune 314 unused GLBs from the repo into a reference asset pack | chore | low | — | — | user |
+| RM-7 | Slim first load — code-split the main chunk and transcode `engine-loop.wav` to compressed audio (deferred to the optimization era) | chore | low | — | — | user |
+| RM-8 | Prune 314 unused GLBs from the repo into a reference asset pack (deferred to the optimization era) | chore | low | — | — | user |
 | RM-9 | Add opt-in on-device diagnostics export via the parent panel (local only, no network) | feature | low | — | — | user |
 
 ## Dropped
