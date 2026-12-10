@@ -19,14 +19,14 @@
 - **Covers:** FR-1, FR-6, FR-7, NFR-1, NFR-2, AC-1, AC-6, AC-7
 - **Touches:** `src/game/scene.ts`, `src/game/scene.test.ts`, `src/game/renderProbe.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P1.T1: Tune the daylight foundation** — covers: FR-1
-  - [ ] **P1.T1.1: Rebalance hemisphere/sun and shadow softness/extent/bias for readable volume and grounding**
-  - [ ] **P1.T1.2: Set the tone/exposure feel the later material phases build on (no harsher flashing or contrast loss)**
-- [ ] **P1.T2: Capture baseline and after views with cost figures** — covers: FR-6
-  - [ ] **P1.T2.1: Capture before/after fresh-spawn and junction views via the render probe**
-  - [ ] **P1.T2.2: Record report-only triangles/draw calls/precache/bundle figures for the phase tree**
+- [x] **P1.T1: Tune the daylight foundation** - covers: FR-1
+  - [x] **P1.T1.1: Rebalance hemisphere/sun and shadow softness/extent/bias for readable volume and grounding**
+  - [x] **P1.T1.2: Set the tone/exposure feel the later material phases build on (no harsher flashing or contrast loss)**
+- [x] **P1.T2: Capture baseline and after views with cost figures** - covers: FR-6
+  - [x] **P1.T2.1: Capture before/after fresh-spawn and junction views via the render probe**
+  - [x] **P1.T2.2: Record report-only triangles/draw calls/precache/bundle figures for the phase tree**
 
 ## Phase 2: Town Surfacing & Props
 
