@@ -8,5 +8,6 @@ and leaves this file, keeping its specification, plan, and git notes.
 - [x] **Track: Add CI Pipeline** — [20261210-add-ci-pipeline](./archive/20261210-add-ci-pipeline/index.md) — chore — high
 - [x] **Track: Decompose `game.ts` Coordinator** — [20261210-decompose-game-ts-coordinator](./archive/20261210-decompose-game-ts-coordinator/index.md) — refactor — high
 - [x] **Track: Fidelity Pass 1** — [20261210-fidelity-pass-1](./archive/20261210-fidelity-pass-1/index.md) — feature — high
-- [ ] **Track: Fidelity Pass 2** — [20261210-fidelity-pass-2](./tracks/20261210-fidelity-pass-2/index.md) — feature — high
+- [x] **Track: Fidelity Pass 2** — [20261210-fidelity-pass-2](./tracks/20261210-fidelity-pass-2/index.md) — feature — high
+
 

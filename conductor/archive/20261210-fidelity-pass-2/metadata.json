@@ -1,0 +1,31 @@
+{
+  "id": "20261210-fidelity-pass-2",
+  "title": "Fidelity Pass 2",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-10T18:48:43+11:00",
+  "updated_at": "2026-12-10T18:48:43+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261210-fidelity-pass-2",
+  "base_branch": "main",
+  "base_sha": "b7b7f7b3984ff6f4c2dafe8635eb9354679ad8b0",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 28,
+    "tasks_done": 28
+  },
+  "last_checkpoint": "fix round 1 verified (review R-01..R-08 resolved): pnpm check/typecheck/test:coverage/build/check:budgets all pass; 961 tests; dist 4303.88 KiB, precache 50/4285.59 KiB (report-only)",
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": "https://github.com/mansyar/tiny-town-explorer/pull/16",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
