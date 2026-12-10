@@ -22,8 +22,8 @@ coverage gate 80%.
 |-------|-------|--------|
 | 1 | Preferences store & boot sync | completed |
 | 2 | Panel calm toggle & writer reconciliation | completed |
-| 3 | Calm damping in FX & camera | pending |
-| 4 | Integrated verification & audits | pending |
+| 3 | Calm damping in FX & camera | completed |
+| 4 | Integrated verification & audits | completed |
 
 | Task | Title | Phase | Status |
 |------|-------|-------|--------|
@@ -37,8 +37,8 @@ coverage gate 80%.
 | P3.T2 | Damp FX: flashes, confetti, splashes, sparkles | 3 | completed |
 | P3.T3 | Damp camera follow/shake & celebration motion | 3 | completed |
 | P3.T4 | Damping tests & timing-invariance checks | 3 | completed |
-| P4.T1 | Integrated gate, audits (zero-text, timing diff) | 4 | pending |
-| P4.T2 | Evidence packet & final track report | 4 | pending |
+| P4.T1 | Integrated gate, audits (zero-text, timing diff) | 4 | completed |
+| P4.T2 | Evidence packet & final track report | 4 | completed |
 
 ## Phase 1: Preferences Store & Boot Sync
 
@@ -178,7 +178,7 @@ coverage gate 80%.
 - **Verification:** full gate on final tree; audits recorded in
   `verification/integrated.md`; PR media packet attached at PR time (owner look is
   the merge bar).
-- **Status:** pending
+- **Status:** completed
 
 ### Tasks
 
