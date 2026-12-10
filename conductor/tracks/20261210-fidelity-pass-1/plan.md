@@ -54,17 +54,17 @@
 - **Covers:** FR-3, FR-5, AC-3, AC-5
 - **Touches:** `src/game/vehicle/vehicleActor.ts`, `src/game/vehicle/vehicleActor.test.ts`, `src/game/traffic/trafficActors.ts`, `src/game/traffic/trafficActors.test.ts`, `src/game/town/pondDucks.ts`, `src/game/town/parkedShadows.ts`, `src/game/traffic/trafficShadows.ts`, `src/game/assets/modelRegistry.ts`, `src/game/assets/modelLibrary.ts`, `src/assets/kits/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P3.T1: Richen the hero fleet** — covers: FR-3
-  - [ ] **P3.T1.1: Craft paint/glass/tire/detail materials for the four hero vehicles**
-  - [ ] **P3.T1.2: Confirm morph/swap visuals keep identical fit, facing, and seating**
-- [ ] **P3.T2: Richen ambient actors and creatures** — covers: FR-3
-  - [ ] **P3.T2.1: Craft civilian-car, cat, rabbit, and duck surfacing; keep blob grounding consistent**
-  - [ ] **P3.T2.2: Add/extend actor tests where a seam exists (visual code verified by media + build)**
-- [ ] **P3.T3: Verify vehicle/actor views and contracts** — covers: FR-3
-  - [ ] **P3.T3.1: Capture before/after vehicle close-up and creature views**
-  - [ ] **P3.T3.2: Confirm traffic/vehicle suites pass with no behavior diffs**
+- [x] **P3.T1: Richen the hero fleet** - covers: FR-3
+  - [x] **P3.T1.1: Craft paint/glass/tire/detail materials for the four hero vehicles**
+  - [x] **P3.T1.2: Confirm morph/swap visuals keep identical fit, facing, and seating**
+- [x] **P3.T2: Richen ambient actors and creatures** - covers: FR-3
+  - [x] **P3.T2.1: Craft civilian-car, cat, rabbit, and duck surfacing; keep blob grounding consistent**
+  - [x] **P3.T2.2: Add/extend actor tests where a seam exists (visual code verified by media + build)**
+- [x] **P3.T3: Verify vehicle/actor views and contracts** - covers: FR-3
+  - [x] **P3.T3.1: Capture before/after vehicle close-up and creature views**
+  - [x] **P3.T3.2: Confirm traffic/vehicle suites pass with no behavior diffs**
 
 ## Phase 4: FX & Mission Markers
 
