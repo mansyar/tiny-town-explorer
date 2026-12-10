@@ -5,7 +5,7 @@ import {
   ROAD_MODELS,
 } from '../assets/modelRegistry';
 import type { TownGrid } from './townGrid';
-import type { Direction, RoadConnections, RoadShape, Vec2 } from './townTypes';
+import type { Direction, RoadConnections, RoadShape, TileKind, Vec2 } from './townTypes';
 import {
   DIRECTION_STEPS,
   DIRECTIONS,
@@ -40,12 +40,18 @@ const QUARTER_TURN = Math.PI / 2;
  * geometry rather than a kit model: City Kit (Roads)' `tile-low` is pavement,
  * and the town wants grass under its lots.
  */
+/** The crafted surface a ground quad carries, beyond its flat base colour. */
+export type GroundSurface = 'lot' | 'park' | 'pond';
+
 export interface GroundPlacement {
   readonly kind: 'ground';
   readonly name: string;
   readonly position: Vec2;
   readonly size: number;
   readonly color: number;
+  /** Surface treatment the renderer lays over the base colour. Absent on
+   * hand-built plans (tests, progressive mounts) and read as a plain lot. */
+  readonly surface?: GroundSurface;
 }
 
 /** One instance of a kit model. */
@@ -204,6 +210,21 @@ export function roadPlacementFor(
   }
 }
 
+/** Base colour and crafted surface for one tile kind. */
+function groundFor(kind: TileKind | undefined): {
+  readonly color: number;
+  readonly surface: GroundSurface;
+} {
+  switch (kind) {
+    case 'park':
+      return { color: GROUND_COLORS.park, surface: 'park' };
+    case 'pond':
+      return { color: GROUND_COLORS.pond, surface: 'pond' };
+    default:
+      return { color: GROUND_COLORS.lot, surface: 'lot' };
+  }
+}
+
 /**
  * Builds the plan for a town.
  *
@@ -220,17 +241,14 @@ export function planTown(grid: TownGrid): TownPlan {
       // coordinate in range has a tile kind.
       const kind = grid.tileAt(tile);
       const centre = grid.tileToWorld(tile);
+      const ground = groundFor(kind);
       placements.push({
         kind: 'ground',
         name: `ground-${x}-${y}`,
         position: centre,
         size: grid.tileSize,
-        color:
-          kind === 'park'
-            ? GROUND_COLORS.park
-            : kind === 'pond'
-              ? GROUND_COLORS.pond
-              : GROUND_COLORS.lot,
+        color: ground.color,
+        surface: ground.surface,
       });
 
       const shape = grid.roadShape(tile);
