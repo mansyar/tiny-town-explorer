@@ -87,13 +87,17 @@ The primary appends after acceptance:
 - **Covers:** FR-6, AC-4, AC-6
 - **Touches:** `conductor/tracks/20261211-session-variety/verification/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Two-seed spawn evidence** — covers: AC-4, AC-6
-  - [ ] **P4.T1.1: Capture spawn frames under two pinned seeds** (dev probe; contact sheet + metrics JSON recorded honestly, live-frame limits noted)
-- [ ] **P4.T2: Audits & gate record** — covers: FR-6, AC-6
-  - [ ] **P4.T2.1: Zero-text audit** (no new rendered strings in game UI)
-  - [ ] **P4.T2.2: Full gate + budgets report recorded** in verification/integrated.md
+- [x] **P4.T1: Two-seed spawn evidence** — covers: AC-4, AC-6
+  - [x] **P4.T1.1: Capture spawn frames under two pinned seeds** (dev probe; contact sheet + metrics JSON recorded honestly, live-frame limits noted)
+- [x] **P4.T2: Audits & gate record** — covers: FR-6, AC-6
+  - [x] **P4.T2.1: Zero-text audit** (no new rendered strings in game UI)
+  - [x] **P4.T2.2: Full gate + budgets report recorded** in verification/integrated.md
+
+**Result:** verified — live two-seed captures (seeds 42 / 20261211 pinned via harness-only `crypto.getRandomValues` stub; sheet visually inspected by primary: same town, different parked/dressing/wanderers), zero-text audit PASS, full gate green (plain coverage first run by phase agent; primary fallback rerun 1023 passed, statements 93.96%). Guard disposition: `ok:false` solely on `state_violations` for `integrated.md`/sheet/metrics — the guard exempts only the single phase evidence file, so Phase 4's own in-Touches deliverables (`outside_touches` empty, no plan/tracks/metadata edits) trip it by construction; primary verified and corrected those artifacts directly and accepts them as primary-verified. Budgets report-only.
+**Evidence:** conductor/tracks/20261211-session-variety/verification/phase-4.md, verification/integrated.md
+**Checkpoint:** 7d40804
 
 <!--
 Review fixes are appended by `conductor-review` as:
