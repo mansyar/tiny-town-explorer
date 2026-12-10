@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-6 | Add session-variety pass — rotate town dressing, parked cars, and wanderer routes per session | feature | medium | — | — | user |
 
 ## Next
 
