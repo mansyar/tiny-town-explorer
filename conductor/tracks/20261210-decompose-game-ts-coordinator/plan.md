@@ -33,13 +33,13 @@
 - **Covers:** FR-5, NFR-4
 - **Touches:** `src/game/game.ts`, `src/game/feedback/fxAudioWiring.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Extract FX/audio wiring** — covers: FR-5
-  - [ ] **P2.T1.1:** Move bonk counting/chime edge and burst/puff/applause hookups behind a narrow interface
-  - [ ] **P2.T1.2:** Preserve counting-at-the-edge semantics exactly (no double-count, no missed chime)
-- [ ] **P2.T2: Rewire coordinator** — covers: FR-5
-  - [ ] **P2.T2.1:** Replace the closure blocks with seam calls; delete moved code
+- [x] **P2.T1: Extract FX/audio wiring** — covers: FR-5
+  - [x] **P2.T1.1:** Move bonk counting/chime edge and burst/puff/applause hookups behind a narrow interface
+  - [x] **P2.T1.2:** Preserve counting-at-the-edge semantics exactly (no double-count, no missed chime)
+- [x] **P2.T2: Rewire coordinator** — covers: FR-5
+  - [x] **P2.T2.1:** Replace the closure blocks with seam calls; delete moved code
 
 ## Phase 3: Mission Wiring Seam
 
