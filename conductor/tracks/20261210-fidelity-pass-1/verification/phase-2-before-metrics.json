@@ -1,0 +1,223 @@
+{
+  "prefix": "before",
+  "viewport": "1500x1050",
+  "dpr": 1,
+  "ready": {
+    "hud": 7,
+    "canvas": true
+  },
+  "images": [
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-2-before-spawn.png",
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-2-before-park.png",
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-2-before-junction.png",
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-2-before-shop.png",
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-2-before-pond.png"
+  ],
+  "spawn": {
+    "name": "spawn",
+    "sampleCount": 6,
+    "firstFrame": 1,
+    "lastFrame": 6,
+    "peakTriangles": 50553,
+    "averageTriangles": 50553,
+    "peakCalls": 180,
+    "averageCalls": 180,
+    "context": {
+      "focusX": -1.5,
+      "focusZ": -2.5,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-spawn": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  },
+  "parkTap0": {
+    "focus": {
+      "x": -1.5,
+      "z": -2.5
+    },
+    "screen": {
+      "x": 890.242844935332,
+      "y": 425.8333333333333
+    }
+  },
+  "parkArrival": {
+    "focusX": -1.5000000000000009,
+    "focusZ": -3.253120934288256,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "park": {
+    "name": "park",
+    "sampleCount": 7,
+    "firstFrame": 1,
+    "lastFrame": 7,
+    "peakTriangles": 46535,
+    "averageTriangles": 44995.57142857143,
+    "peakCalls": 162,
+    "averageCalls": 156.71428571428572,
+    "context": {
+      "focusX": -1.5000000000000009,
+      "focusZ": -3.2531200005957484,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-park": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  },
+  "midTap0": {
+    "focus": {
+      "x": -1.5000000000000009,
+      "z": -3.2531199999999956
+    },
+    "screen": {
+      "x": 223.6517738163077,
+      "y": 897.1843999999998
+    }
+  },
+  "junctionTap0": {
+    "focus": {
+      "x": -1.4999999999999978,
+      "z": 0.40912248584608085
+    },
+    "screen": {
+      "x": 1017.740768745067,
+      "y": 732.3453534869302
+    }
+  },
+  "junctionArrival": {
+    "focusX": 0.37412229238530154,
+    "focusZ": 0.5031234368070722,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "junction": {
+    "name": "junction",
+    "sampleCount": 6,
+    "firstFrame": 1,
+    "lastFrame": 6,
+    "peakTriangles": 62557,
+    "averageTriangles": 62557,
+    "peakCalls": 253,
+    "averageCalls": 253,
+    "context": {
+      "focusX": 0.37412525461678553,
+      "focusZ": 0.503123443767694,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-junction": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  },
+  "shopTap0": {
+    "focus": {
+      "x": 0.37412525539200303,
+      "z": 0.5031234437695156
+    },
+    "screen": {
+      "x": 908.3339178648982,
+      "y": 636.3395039998161
+    }
+  },
+  "shopArrival": {
+    "focusX": 1.5181246754292337,
+    "focusZ": 0.5064422027919285,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "shop": {
+    "name": "shop",
+    "sampleCount": 8,
+    "firstFrame": 1,
+    "lastFrame": 8,
+    "peakTriangles": 55165,
+    "averageTriangles": 54994,
+    "peakCalls": 234,
+    "averageCalls": 233.25,
+    "context": {
+      "focusX": 1.5181247887975013,
+      "focusZ": 0.5064422428794322,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-shop": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  },
+  "pondTap0": {
+    "focus": {
+      "x": 1.5181247888305167,
+      "z": 0.5064422428911065
+    },
+    "screen": {
+      "x": 327.63307171537355,
+      "y": 621.730436020939
+    }
+  },
+  "pondArrival": {
+    "focusX": 0.5040541072746695,
+    "focusZ": 2.3951128741195844,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "pond": {
+    "name": "pond",
+    "sampleCount": 7,
+    "firstFrame": 1,
+    "lastFrame": 7,
+    "peakTriangles": 51548,
+    "averageTriangles": 49306.57142857143,
+    "peakCalls": 224,
+    "averageCalls": 218.28571428571428,
+    "context": {
+      "focusX": 0.5040541036843307,
+      "focusZ": 2.3951129251212526,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-pond": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  }
+}
