@@ -30,9 +30,13 @@ import type { Vec2 } from '../town/townTypes';
 import { MARKER_BASE_HEIGHT, markerBounce, markerSway } from './orderMarker';
 
 /** The pup's own tan, so the paw reads as *this* puppy's print. */
-const PAW_COLOR = 0xc98a4b;
+export const PAW_COLOR = 0xc98a4b;
+/** A deeper tan for the toes, so the print reads two-tone rather than flat. */
+export const PAW_TOE_COLOR = 0x9a6a33;
 /** Warm heart, in the icon family beside the order's scoop pink. */
 const HEART_COLOR = 0xe85d75;
+/** Pale rose for the heart's highlight lobe, on the upper-left curve. */
+export const HEART_HIGHLIGHT_COLOR = 0xff8fa3;
 /** The paw sits on the grass at the spot, not on a roof. */
 const PAW_BASE_HEIGHT = 0.06;
 /**
@@ -129,6 +133,7 @@ export function createPawMarker(): PuppyMarker {
       const group = new Group();
       group.name = 'pawPrint';
       const material = new MeshBasicMaterial({ color: PAW_COLOR });
+      const toeMaterial = new MeshBasicMaterial({ color: PAW_TOE_COLOR });
 
       const pad = new Mesh(new SphereGeometry(0.13, 8, 6), material);
       pad.name = 'pawPrint-pad';
@@ -137,7 +142,7 @@ export function createPawMarker(): PuppyMarker {
 
       const toeOffsets = [-0.1, -0.035, 0.035, 0.1];
       toeOffsets.forEach((x, index) => {
-        const toe = new Mesh(new SphereGeometry(0.05, 6, 4), material);
+        const toe = new Mesh(new SphereGeometry(0.05, 6, 4), toeMaterial);
         toe.name = `pawPrint-toe-${index}`;
         toe.scale.set(1, 0.3, 1);
         toe.position.set(x, 0, -0.16 - Math.abs(x) * 0.25);
@@ -165,6 +170,14 @@ export function createHeartMarker(): PuppyMarker {
     };
     lobe('puppyHeart-lobeL', -0.085);
     lobe('puppyHeart-lobeR', 0.085);
+
+    const highlight = new Mesh(
+      new SphereGeometry(0.055, 8, 6),
+      new MeshBasicMaterial({ color: HEART_HIGHLIGHT_COLOR }),
+    );
+    highlight.name = 'puppyHeart-highlight';
+    highlight.position.set(-0.085, 0.16, 0.09);
+    group.add(highlight);
 
     const point = new Mesh(new BoxGeometry(0.26, 0.26, 0.14), material);
     point.name = 'puppyHeart-point';

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createSunFx, SUN_RAY_COUNT, SUN_SECONDS, sunFrame } from './sunFx';
+import {
+  createSunFx,
+  SUN_COLOR,
+  SUN_INNER_COLOR,
+  SUN_RAY_ACCENT_COLOR,
+  SUN_RAY_COUNT,
+  SUN_SECONDS,
+  sunFrame,
+} from './sunFx';
 
 describe('the sun’s shape over time', () => {
   it('starts small and rises into itself', () => {
@@ -84,5 +92,46 @@ describe('the sun layer', () => {
     sun.show({ x: 0, z: 0 });
     sun.hide();
     expect(sun.isShowing()).toBe(false);
+  });
+});
+
+describe('the sun treatment (FR4 richness, material only)', () => {
+  it('carries a pale inner disc inside the gold disc', () => {
+    const sun = createSunFx();
+    const inner = sun.object.getObjectByName('sunDiscInner');
+    expect(inner).toBeDefined();
+    expect(inner?.parent?.name).toBe('sunDisc');
+    const material = (inner as unknown as { material: { color: { getHex(): number } } })
+      .material;
+    expect(material.color.getHex()).toBe(SUN_INNER_COLOR);
+    expect(SUN_INNER_COLOR).not.toBe(SUN_COLOR);
+  });
+
+  it('alternates the rays between gold and a deeper amber', () => {
+    const sun = createSunFx();
+    const colorOf = (name: string): number =>
+      (
+        sun.object.getObjectByName(name) as unknown as {
+          material: { color: { getHex(): number } };
+        }
+      ).material.color.getHex();
+    expect(colorOf('sunRay-0')).toBe(SUN_COLOR);
+    expect(colorOf('sunRay-1')).toBe(SUN_RAY_ACCENT_COLOR);
+    expect(colorOf('sunRay-2')).toBe(SUN_COLOR);
+    expect(SUN_RAY_ACCENT_COLOR).not.toBe(SUN_COLOR);
+  });
+
+  it('fades the inner disc and accent rays on the same clock as the disc', () => {
+    const sun = createSunFx();
+    sun.show({ x: 0, z: 0 });
+    sun.update(SUN_SECONDS * 0.9);
+
+    const opacityOf = (name: string): number =>
+      (sun.object.getObjectByName(name) as unknown as { material: { opacity: number } })
+        .material.opacity;
+    const discOpacity = opacityOf('sunDisc');
+    expect(discOpacity).toBeLessThan(1);
+    expect(opacityOf('sunDiscInner')).toBeCloseTo(discOpacity, 6);
+    expect(opacityOf('sunRay-1')).toBeCloseTo(discOpacity, 6);
   });
 });

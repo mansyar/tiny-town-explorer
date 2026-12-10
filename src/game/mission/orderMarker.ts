@@ -18,6 +18,7 @@ import {
   MeshBasicMaterial,
   type Object3D,
   SphereGeometry,
+  TorusGeometry,
 } from 'three';
 import type { Vec2 } from '../town/townTypes';
 
@@ -38,6 +39,11 @@ export const CONE_COLOR = 0xd9a066;
 export const SCOOP_COLOR = 0xffb3c7;
 
 export const NOTE_COLOR = 0x3b5bdb;
+
+/** The deeper waffle tone the rim around the cone's mouth is painted in. */
+export const CONE_RIM_COLOR = 0xb57a2e;
+
+export const CHERRY_COLOR = 0xe83a4d;
 
 /**
  * How high above the base the marker floats, `seconds` after it appeared.
@@ -76,6 +82,17 @@ export function createOrderMarker(): OrderMarker {
   cone.position.y = 0.2;
   object.add(cone);
 
+  // A deeper waffle rim around the cone's mouth, where the scoop sits: the
+  // two-tone edge is what makes the cone read as a cone at marker distance.
+  const rim = new Mesh(
+    new TorusGeometry(0.22, 0.035, 8, 20),
+    new MeshBasicMaterial({ color: CONE_RIM_COLOR }),
+  );
+  rim.name = 'orderConeRim';
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.4;
+  object.add(rim);
+
   const scoop = new Mesh(
     new SphereGeometry(0.24, 8, 6),
     new MeshBasicMaterial({ color: SCOOP_COLOR }),
@@ -83,6 +100,14 @@ export function createOrderMarker(): OrderMarker {
   scoop.name = 'orderScoop';
   scoop.position.y = 0.48;
   object.add(scoop);
+
+  const cherry = new Mesh(
+    new SphereGeometry(0.07, 8, 6),
+    new MeshBasicMaterial({ color: CHERRY_COLOR }),
+  );
+  cherry.name = 'orderCherry';
+  cherry.position.set(0.09, 0.68, 0);
+  object.add(cherry);
 
   // A quaver-ish note: head, stem, flag. It reads as "music" next to the cone.
   const noteMaterial = new MeshBasicMaterial({ color: NOTE_COLOR });

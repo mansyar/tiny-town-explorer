@@ -141,6 +141,31 @@ export const BURST_PLANS: Readonly<Record<BurstKind, BurstPlan>> = {
   },
 };
 
+/**
+ * The tones each burst is painted in, one per bit, cycling. Every palette
+ * *starts* at its plan colour, so the burst's base hue — the thing the
+ * sparkle-versus-confetti distinction rests on — never moves; the following
+ * tones are companions in the same family (a second water blue, a coral in
+ * the confetti) so a briefly-lived burst reads as a handful of coloured
+ * bits rather than one flat shape. Material only: counts, speeds, sizes
+ * and lifetimes all stay exactly as planned above.
+ */
+export const BURST_PALETTES: Readonly<Record<BurstKind, readonly number[]>> = {
+  spray: [0x9fdcff, 0x6ec6ff, 0xd6f2ff],
+  cones: [0xdba33d, 0xe8b65c, 0xc98a4b],
+  gulp: [0x8fd08e, 0x6fbf73, 0xb8e6a3],
+  poof: [0xfff1c9, 0xffe3a1, 0xffffff],
+  confetti: [0xffc94d, 0xff7a59, 0x5f8cff, 0x6fbf73, 0xb18cff],
+  sparkle: [0xff63b5, 0xff8fc7, 0xffd1e8],
+};
+
+/** The colour of one bit of a burst: its palette, cycled by bit index. */
+export function burstBitColor(kind: BurstKind, index: number): number {
+  const palette = BURST_PALETTES[kind];
+  const at = ((index % palette.length) + palette.length) % palette.length;
+  return palette[at] ?? BURST_PLANS[kind].color;
+}
+
 /** One instant of a burst. */
 export interface BurstFrame {
   /** Bit size in world units. */
@@ -278,14 +303,17 @@ export function createAbilityFx(): AbilityFx {
       return existing;
     }
     const plan = BURST_PLANS[kind];
-    const material = new MeshBasicMaterial({
-      color: plan.color,
-      transparent: true,
-      // Bits are see-through at the end of their life, so keep them out of the
-      // depth pass rather than letting them clip the town behind them.
-      depthWrite: false,
-    });
-    const bits = Array.from({ length: plan.count }, () => {
+    // One material per bit, painted from the kind's palette: the pool is
+    // built once and reused, so the tones are baked in at build time and
+    // the fade still just writes each bit's own opacity.
+    const bits = Array.from({ length: plan.count }, (_, index) => {
+      const material = new MeshBasicMaterial({
+        color: burstBitColor(kind, index),
+        transparent: true,
+        // Bits are see-through at the end of their life, so keep them out of the
+        // depth pass rather than letting them clip the town behind them.
+        depthWrite: false,
+      });
       const mesh = new Mesh<BufferGeometry, MeshBasicMaterial>(
         geometries[plan.shape],
         material,

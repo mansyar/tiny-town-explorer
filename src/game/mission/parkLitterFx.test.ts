@@ -1,8 +1,19 @@
-import type { BufferGeometry, Material, Mesh } from 'three';
+import {
+  type BufferGeometry,
+  type Material,
+  type Mesh,
+  MeshStandardMaterial,
+} from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createTownGrid } from '../town/townGrid';
 import { spawnParkLitter } from './parkLitter';
-import { createLitterField, type LitterField } from './parkLitterFx';
+import {
+  createCrumpledPaper,
+  createLitterField,
+  createTiedBag,
+  LITTER_TIE_COLOR,
+  type LitterField,
+} from './parkLitterFx';
 
 const grid = createTownGrid();
 /** One deterministic round: the same eight pieces every run. */
@@ -106,6 +117,29 @@ describe('LitterField.dispose (FR7)', () => {
     }
     for (const spy of freshSpies) {
       expect(spy).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe('the litter treatment (FR4 richness, material only)', () => {
+  it('ties the bag with a darker band under the knot', () => {
+    const bag = createTiedBag();
+    const tie = bag.getObjectByName('parkTiedBag-tie') as unknown as {
+      material: { color: { getHex(): number } };
+    };
+    expect(tie).toBeDefined();
+    expect(tie.material.color.getHex()).toBe(LITTER_TIE_COLOR);
+  });
+
+  it('builds both pieces in the lit standard material family', () => {
+    for (const piece of [createTiedBag(), createCrumpledPaper()]) {
+      piece.traverse((node) => {
+        const mesh = node as Mesh;
+        if (mesh.isMesh !== true) {
+          return;
+        }
+        expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+      });
     }
   });
 });

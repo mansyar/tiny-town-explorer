@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   createTargetRing,
+  RING_ACCENT_COLOR,
+  RING_COLOR,
   RING_DURATION,
   RING_END_RADIUS,
   RING_START_RADIUS,
@@ -115,5 +117,32 @@ describe('targetRing', () => {
     expect(ring.object.position.x).toBeCloseTo(2, 4);
     expect(ring.object.scale.x).toBeCloseTo(RING_START_RADIUS, 4);
     expect(ring.object.material.opacity).toBeCloseTo(1, 4);
+  });
+});
+
+describe('the accent ring (FR4 richness, material only)', () => {
+  it('carries a warm inner ring inside the main pulse', () => {
+    const ring = createTargetRing();
+    const inner = ring.object.getObjectByName('targetRingInner');
+    expect(inner).toBeDefined();
+    expect(inner?.parent?.name).toBe('targetRing');
+    const material = (inner as unknown as { material: { color: { getHex(): number } } })
+      .material;
+    expect(material.color.getHex()).toBe(RING_ACCENT_COLOR);
+    expect(RING_ACCENT_COLOR).not.toBe(RING_COLOR);
+  });
+
+  it('fades the accent with the pulse, on the same clock', () => {
+    const ring = createTargetRing();
+    ring.show({ x: 0, z: 0 });
+    const inner = ring.object.getObjectByName('targetRingInner') as unknown as {
+      material: { opacity: number };
+    };
+    expect(inner.material.opacity).toBeCloseTo(1, 4);
+
+    ring.update(RING_DURATION * 0.3);
+
+    expect(inner.material.opacity).toBeLessThan(1);
+    expect(inner.material.opacity).toBeCloseTo(ring.object.material.opacity, 6);
   });
 });

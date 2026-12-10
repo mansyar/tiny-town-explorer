@@ -26,6 +26,9 @@ export const FLAME_RADIUS = 0.5;
 
 export const FLAME_COLOR = 0xff7a1a;
 
+/** The paler heart of the flame, nested inside the outer cone. */
+export const FLAME_CORE_COLOR = 0xffc94d;
+
 /** Just above the lawn so the flame never z-fights with the lot. */
 export const FLAME_SURFACE_HEIGHT = 0.02;
 
@@ -33,7 +36,7 @@ export const SMOKE_COUNT = 5;
 
 export const SMOKE_SECONDS = 1.6;
 
-export const SMOKE_COLOR = 0xbfc4cc;
+export const SMOKE_COLOR = 0x9aa3ad;
 
 /** How high a puff drifts before it fades out. */
 export const SMOKE_RISE = 1.5;
@@ -96,6 +99,19 @@ export function createFireFx(): FireFx {
   flame.visible = false;
   object.add(flame);
 
+  // The paler core nested inside the outer cone: a child of the flame, so
+  // it inherits the flicker scale and goes out with the flame — no state
+  // of its own to keep in step.
+  const flameCoreMaterial = new MeshBasicMaterial({
+    color: FLAME_CORE_COLOR,
+    transparent: true,
+  });
+  const flameCore = new Mesh(flameGeometry, flameCoreMaterial);
+  flameCore.name = 'fireFlameCore';
+  flameCore.scale.set(0.55, 0.72, 0.55);
+  flameCore.position.y = -0.1;
+  flame.add(flameCore);
+
   const smokeGeometry = new SphereGeometry(0.4, 6, 4);
   const smokeMaterial = new MeshBasicMaterial({
     color: SMOKE_COLOR,
@@ -151,6 +167,7 @@ export function createFireFx(): FireFx {
       flame.scale.set(FLAME_RADIUS * scale, FLAME_HEIGHT * scale, FLAME_RADIUS * scale);
       flame.position.y = (FLAME_HEIGHT * scale) / 2;
       flameMaterial.opacity = 0.85;
+      flameCoreMaterial.opacity = 0.95;
 
       for (const [index, puff] of puffs.entries()) {
         // Each puff runs the same cycle, offset so they are not in lockstep.

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createOrderMarker, markerBounce, markerSway } from './orderMarker';
+import {
+  CONE_COLOR,
+  CONE_RIM_COLOR,
+  createOrderMarker,
+  markerBounce,
+  markerSway,
+} from './orderMarker';
 
 describe('the bounce', () => {
   it('rests at the base and lifts mid-cycle', () => {
@@ -53,5 +59,22 @@ describe('the marker object', () => {
     marker.hide();
     expect(marker.isShowing()).toBe(false);
     expect(marker.object.visible).toBe(false);
+  });
+});
+
+describe('the cone treatment (FR4 richness, material only)', () => {
+  it('rings the cone mouth with a deeper waffle rim', () => {
+    const marker = createOrderMarker();
+    const rim = marker.object.getObjectByName('orderConeRim');
+    expect(rim).toBeDefined();
+    const material = (rim as unknown as { material: { color: { getHex(): number } } })
+      .material;
+    expect(material.color.getHex()).toBe(CONE_RIM_COLOR);
+    expect(CONE_RIM_COLOR).not.toBe(CONE_COLOR);
+  });
+
+  it('tops the scoop with a cherry', () => {
+    const marker = createOrderMarker();
+    expect(marker.object.getObjectByName('orderCherry')).toBeDefined();
   });
 });

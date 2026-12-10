@@ -20,8 +20,9 @@ import {
   IcosahedronGeometry,
   type Material,
   Mesh,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   SphereGeometry,
+  TorusGeometry,
 } from 'three';
 import type { LitterPiece } from './parkLitter';
 
@@ -31,12 +32,24 @@ export const LITTER_SURFACE_HEIGHT = 0.02;
 /** Roughly a fifth of a tile: a clear target without cluttering the park. */
 export const LITTER_SIZE = 0.22;
 
+/** The darker blue-grey the bag's tie band and knot are painted in. */
+export const LITTER_TIE_COLOR = 0xb9cdd6;
+
 /** A tied carrier bag: pale, slumped, with a pinched knot on top. */
 export function createTiedBag(): Group {
   const group = new Group();
   group.name = 'parkTiedBag';
 
-  const material = new MeshLambertMaterial({ color: 0xe8eef2 });
+  const material = new MeshStandardMaterial({
+    color: 0xe8eef2,
+    roughness: 0.65,
+    metalness: 0,
+  });
+  const tieMaterial = new MeshStandardMaterial({
+    color: LITTER_TIE_COLOR,
+    roughness: 0.6,
+    metalness: 0,
+  });
 
   const body = new Mesh(new SphereGeometry(0.1, 8, 6), material);
   body.name = 'parkTiedBag-body';
@@ -44,10 +57,18 @@ export function createTiedBag(): Group {
   body.position.y = 0.075;
   group.add(body);
 
-  const knot = new Mesh(new ConeGeometry(0.03, 0.05, 5), material);
+  const knot = new Mesh(new ConeGeometry(0.03, 0.05, 5), tieMaterial);
   knot.name = 'parkTiedBag-knot';
   knot.position.y = 0.16;
   group.add(knot);
+
+  // The tightened tie band under the knot, in the same darker tone: the
+  // two-tone pinch is what reads as "tied bag" rather than "pale blob".
+  const tie = new Mesh(new TorusGeometry(0.045, 0.016, 6, 12), tieMaterial);
+  tie.name = 'parkTiedBag-tie';
+  tie.rotation.x = Math.PI / 2;
+  tie.position.y = 0.14;
+  group.add(tie);
 
   return group;
 }
@@ -57,7 +78,12 @@ export function createCrumpledPaper(): Group {
   const group = new Group();
   group.name = 'parkCrumpledPaper';
 
-  const material = new MeshLambertMaterial({ color: 0xf4e9c8, flatShading: true });
+  const material = new MeshStandardMaterial({
+    color: 0xf4e9c8,
+    flatShading: true,
+    roughness: 0.8,
+    metalness: 0,
+  });
 
   const wad = new Mesh(new IcosahedronGeometry(0.1, 0), material);
   wad.name = 'parkCrumpledPaper-wad';

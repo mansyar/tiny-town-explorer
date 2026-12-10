@@ -32,6 +32,12 @@ export const SUN_COLOR = 0xffd34b;
 
 export const SUN_FACE_COLOR = 0x4a3a1a;
 
+/** The cream heart inside the gold disc. */
+export const SUN_INNER_COLOR = 0xfff1c9;
+
+/** The deeper amber every second ray is painted in, so the rays alternate. */
+export const SUN_RAY_ACCENT_COLOR = 0xff9f2e;
+
 export const SUN_RAY_COUNT = 8;
 
 /** Radians per second of gentle turn. */
@@ -98,6 +104,14 @@ export function createSunFx(): SunFx {
     color: SUN_COLOR,
     transparent: true,
   });
+  const innerMaterial = new MeshBasicMaterial({
+    color: SUN_INNER_COLOR,
+    transparent: true,
+  });
+  const rayAccentMaterial = new MeshBasicMaterial({
+    color: SUN_RAY_ACCENT_COLOR,
+    transparent: true,
+  });
   const faceMaterial = new MeshBasicMaterial({
     color: SUN_FACE_COLOR,
     transparent: true,
@@ -107,10 +121,17 @@ export function createSunFx(): SunFx {
   disc.name = 'sunDisc';
   object.add(disc);
 
+  // The cream heart sits just in front of the gold disc and behind the
+  // face, so the smile keeps its contrast while the disc gains a centre.
+  const innerDisc = new Mesh(new CircleGeometry(0.78, 24), innerMaterial);
+  innerDisc.name = 'sunDiscInner';
+  innerDisc.position.z = 0.01;
+  disc.add(innerDisc);
+
   const rayGeometry = new ConeGeometry(0.14, 0.42, 3);
   for (let index = 0; index < SUN_RAY_COUNT; index += 1) {
     const angle = (index / SUN_RAY_COUNT) * Math.PI * 2;
-    const ray = new Mesh(rayGeometry, discMaterial);
+    const ray = new Mesh(rayGeometry, index % 2 === 0 ? discMaterial : rayAccentMaterial);
     ray.name = `sunRay-${index}`;
     ray.position.set(Math.cos(angle) * 1.28, Math.sin(angle) * 1.28, 0);
     ray.rotation.z = angle - Math.PI / 2;
@@ -167,6 +188,8 @@ export function createSunFx(): SunFx {
       object.rotation.z = frame.turn;
       object.scale.setScalar(frame.scale);
       discMaterial.opacity = frame.opacity;
+      innerMaterial.opacity = frame.opacity;
+      rayAccentMaterial.opacity = frame.opacity;
       faceMaterial.opacity = frame.opacity;
 
       if (facing !== undefined) {
