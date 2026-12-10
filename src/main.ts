@@ -129,6 +129,7 @@ async function main(): Promise<void> {
     setAbilityVisible: (visible) => hud?.setAbilityVisible(visible),
     setPolicePulse: (pulsing) => hud?.setPolicePulse(pulsing),
     setPending: (id) => hud?.setPending(id),
+    setErrandAvailable: (available) => hud?.setErrandAvailable(available),
   };
 
   // Dev-only, and dropped from production builds: `?calmGap=2` shortens the
@@ -269,12 +270,18 @@ async function main(): Promise<void> {
       },
       onAbility: () => game.pressAbility(),
       onMute: (muted) => audio.setMuted(muted),
+      onErrand: () => game.callErrandNow(),
     });
     hud = hudControls;
     document.body.append(hudControls.element);
     // One call: `setActive` records the committed vehicle, which is what the
     // ability button is derived from.
     hudControls.setActive(game.activeVehicle());
+    // The bell, likewise, is synced at creation rather than left to the first
+    // publish: it is painted visible by default, and a slow boot can have an
+    // errand running before the HUD exists — the town would show a bell over
+    // a busy town for the frame before `tickPacers` corrects it.
+    hudControls.setErrandAvailable(!game.world.missions.isBusy());
   } catch (error) {
     // A failed initial load is a dead end by design, so clean up the things that
     // keep the page alive behind the retry icon: no ticking loop, no resize

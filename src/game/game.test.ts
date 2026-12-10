@@ -84,6 +84,7 @@ function deps(): GameDeps {
         playAbility: vi.fn(),
         honk: vi.fn(),
         sploosh: vi.fn(),
+        ding: vi.fn(),
         setEngine: vi.fn(),
       },
       'audio',
@@ -95,6 +96,7 @@ function deps(): GameDeps {
         setAbilityVisible: vi.fn(),
         setPolicePulse: vi.fn(),
         setPending: vi.fn(),
+        setErrandAvailable: vi.fn(),
       },
       'hud',
     ),
@@ -260,6 +262,7 @@ describe('createGame controller seam (Phase 2)', () => {
     // The proxy already enforced these sets at runtime; pinning the keys here
     // keeps the test honest if a member is ever added to a fake.
     expect(Object.keys(attached.audio).sort()).toEqual([
+      'ding',
       'honk',
       'play',
       'playAbility',
@@ -270,6 +273,7 @@ describe('createGame controller seam (Phase 2)', () => {
       'setAbilityBusy',
       'setAbilityVisible',
       'setActive',
+      'setErrandAvailable',
       'setPending',
       'setPolicePulse',
     ]);
@@ -2023,5 +2027,139 @@ describe('warming the fleet while the child waits', () => {
       await game.selectVehicle(id);
       expect(game.activeVehicle()).toBe(id);
     }
+  });
+});
+
+/**
+ * A booted controller whose calm gap is far too long to arrive on its own, so
+ * the only thing that can put an errand on the map is an ask. The override wins
+ * over the shipped window and over the town's shorter first gap, so 60s here
+ * means 60s.
+ */
+async function bootedWithSilentTown(): Promise<{
+  game: ReturnType<typeof createGame>;
+  attached: GameDeps;
+}> {
+  const attached = { ...deps(), calmGap: { minSeconds: 60, maxSeconds: 60 } };
+  const game = createGame(attached);
+  await game.ready;
+  return { game, attached };
+}
+
+/** The last availability the controller told the HUD about. */
+function errandAvailability(attached: GameDeps): unknown {
+  const mock = vi.mocked(attached.hud.setErrandAvailable);
+  return mock.mock.calls.at(-1)?.[0];
+}
+
+describe('the errand bell: asking the town from the HUD', () => {
+  it('offers the errand while the town is idle', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+
+    game.advance(1 / 60);
+
+    expect(errandAvailability(attached)).toBe(true);
+    expect(game.world.missions.isBusy()).toBe(false);
+  });
+
+  it('withdraws the errand the moment a mission is running', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+
+    game.startPark();
+    game.advance(1 / 60);
+
+    expect(errandAvailability(attached)).toBe(false);
+    expect(game.world.missions.isBusy()).toBe(true);
+  });
+
+  it('withdraws the errand in the same frame the errand starts', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+    game.advance(1 / 60);
+    expect(errandAvailability(attached)).toBe(true);
+
+    // The ask starts nothing by itself, so the only frame that can start an
+    // errand is the next `advance` — and the bell has to go in that same frame.
+    // A frame of lag would leave a child tapping a control that cannot answer.
+    game.callErrandNow();
+    game.advance(1 / 60);
+
+    expect(game.world.missions.isBusy()).toBe(true);
+    expect(errandAvailability(attached)).toBe(false);
+  });
+
+  it('tells the HUD whether the errand is available, and nothing else', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+
+    game.advance(1 / 60);
+    game.callErrandNow();
+    game.advance(1 / 60);
+
+    // A boolean, never a mission id: the bell must not be able to name the
+    // errand that is coming, or the HUD would be a second place that knows.
+    const calls = vi.mocked(attached.hud.setErrandAvailable).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    for (const [available] of calls) {
+      expect(typeof available).toBe('boolean');
+    }
+  });
+
+  it('marks the errand due and starts nothing until the next frame', async () => {
+    const { game } = await bootedWithSilentTown();
+    game.advance(1 / 60);
+
+    game.callErrandNow();
+
+    // Due now, drawn by the next frame. `tickPacers` stays the only place an
+    // errand starts, which is why the ask is not allowed to spawn one itself.
+    expect(game.world.rotation.secondsUntilDue()).toBe(0);
+    expect(game.world.missions.isBusy()).toBe(false);
+
+    game.advance(1 / 60);
+    expect(game.world.missions.isBusy()).toBe(true);
+  });
+
+  it('answers the ask with its own sound, and rings it for the child who asked', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+    const audio = vi.mocked(attached.audio);
+
+    game.callErrandNow();
+    expect(audio.ding).toHaveBeenCalledTimes(1);
+    // Asked, not started: the errand is still a frame away.
+    expect(game.world.mission.snapshot().state).toBe('idle');
+
+    // A town-offered errand must stay silent, or the child cannot tell their own
+    // ask from the town's own timing. Asserted through the bell's own
+    // withdrawal rather than a mission's state: the rotation draws from four
+    // errands, so the fire mission is only one of the four possible answers.
+    audio.ding.mockClear();
+    game.advance(1 / 60);
+    expect(audio.ding).not.toHaveBeenCalled();
+    expect(errandAvailability(attached)).toBe(false);
+  });
+
+  it('drops an ask that lands while a mission is already running', async () => {
+    const { game, attached } = await bootedWithSilentTown();
+    game.startPark();
+    game.advance(1 / 60);
+
+    game.callErrandNow();
+    for (let frame = 0; frame < 600; frame += 1) {
+      game.advance(1 / 60);
+    }
+
+    // A queued marker would read zero here: `secondsUntilDue` answers 0 while
+    // an ask is outstanding, and the busy drop has had 600 frames to clear
+    // one. Above zero, ten seconds into a paused countdown, is the drop
+    // itself — observed at this layer, not only at the pacer's.
+    expect(game.world.rotation.secondsUntilDue()).toBeGreaterThan(0);
+
+    // Satisfied by the pacer's own busy gate, not by a second check in the
+    // controller: the bell is hidden while a mission runs, so the only way here
+    // is a pointerdown already in flight when the errand started. Ten idle
+    // seconds of ticking later the town is still on the park errand and no
+    // second errand has opened behind it.
+    expect(game.world.park.snapshot().state).not.toBe('complete');
+    expect(game.world.mission.snapshot().state).toBe('idle');
+    expect(errandAvailability(attached)).toBe(false);
   });
 });

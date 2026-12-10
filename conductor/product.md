@@ -65,6 +65,15 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
   mission's own site — exactly one per completion, and never during free play.
 - Inactivity helper: after 10s mid-mission, a hand traces the route and
   performs one demo tap.
+- Child-initiated errands: a pulsing bell button sits bottom-left whenever
+  the town is idle. Tapping it asks the town for its next errand — via the
+  same rotation, morph and town-at-a-time gate the calm gap uses — and the
+  bell is gone for the whole errand including its celebration. It names
+  nothing, orders nothing, and carries no text. The first gap of a session,
+  whichever mission it brings, is 15–25s rather than 60–90s — a deliberate
+  deviation so a passive child is not left in silence
+  (`child-initiated-errands_20260926`); every gap after the first errand
+  keeps the shipped 60–90s range.
 - Parent panel behind a hold-3s filling-ring gate: a sound toggle and a
   helper-hand toggle, icons only. No music toggle (the game ships no music
   track) and no attribution in the UI (the kits are CC0 and ask for none;

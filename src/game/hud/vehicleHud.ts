@@ -35,6 +35,18 @@ const ABILITY_ICONS: Readonly<Record<VehicleId, string>> = {
     '<path d="M8.4 4.6h7.2l1.3 2.8H20v2.4h-2.1l-.4 1a6 6 0 0 1 .9 3.2v4.6H5.6v-4.6c0-1.2.4-2.3 1-3.2l-.5-1H4V6.8h3.2z"/><path d="M1.6 7.4a7 7 0 0 0 0 10.4M22.4 7.4a7 7 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/>',
 };
 
+/**
+ * The errand bell's glyph: a hand-bell, which is the one shape in this file that
+ * is not a vehicle, not a truck's trick, and not a warning. Deliberately not a
+ * waving hand — that is the helper hand's meaning and the parent's toggle, and
+ * a child who has been helped already knows what a hand means. Deliberately not
+ * a star (the completion sparkle) and not a bang (an error, and this game has
+ * none). The clapper is drawn as a gap under the bell rather than as a separate
+ * part, so the glyph still reads as a bell at 48px rather than as a lump.
+ */
+const ERRAND_ICON =
+  '<path d="M12 2.4a1.5 1.5 0 0 1 1.5 1.5v1.2h.9A4.6 4.6 0 0 1 19 9.7v5.6a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 15.3V9.7a4.6 4.6 0 0 1 4.6-4.6h.9V3.9A1.5 1.5 0 0 1 12 2.4z"/><path d="M12 18.4a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 18.4z"/>';
+
 const MUTE_ON =
   '<path d="M3.6 9.2h3.8L12.6 5v14l-5.2-4.2H3.6z"/><path d="M15.4 9.4l6 5.6M21.4 9.4l-6 5.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/>';
 const MUTE_OFF =
@@ -45,6 +57,12 @@ export interface VehicleHudOptions {
   readonly onSelect: (id: VehicleId) => void;
   /** A kid pressed the ability button. */
   readonly onAbility: () => void;
+  /**
+   * A kid pressed the errand bell: the town should offer something now. The
+   * button is gone by the time this returns, so the callback owes the child
+   * nothing visible itself — the errand appears on the next frame.
+   */
+  readonly onErrand: () => void;
   /** The mute was toggled; the engine applies it. */
   readonly onMute: (muted: boolean) => void;
 }
@@ -70,6 +88,11 @@ export interface VehicleHud {
    * answer and hands the ability button back to the committed vehicle.
    */
   setPending(id: VehicleId | undefined): void;
+  /**
+   * FR2: whether the town has an errand to hand out right now. Published every
+   * frame by the controller, so this is a mirror and never a source.
+   */
+  setErrandAvailable(available: boolean): void;
   setMuted(muted: boolean): void;
   dispose(): void;
 }
@@ -86,6 +109,50 @@ function icon(markup: string): SVGElement {
 export function createVehicleHud(options: VehicleHudOptions): VehicleHud {
   const element = document.createElement('div');
   element.className = 'hud';
+
+  /**
+   * The errand bell, alone in a group of its own. Its own group is the point:
+   * the four vehicles below have learned to read as one row of "the things I
+   * can drive", and a fifth circle at the end of that row would make the town
+   * look like it had a fifth vehicle. To the left of the row it is plainly
+   * something else.
+   */
+  const errandGroup = document.createElement('div');
+  errandGroup.className = 'hud-errand';
+  element.append(errandGroup);
+
+  /**
+   * Whether the bell is on screen: shown only when the town is idle *and* no
+   * press is still waiting to be turned into an errand.
+   *
+   * Two facts, one answer, in the same spirit as `pendingId ?? committedId`
+   * below. `setErrandAvailable` is the town's truth and arrives every frame;
+   * `asked` is this button's own truth and lasts from one press to the next busy
+   * frame. Keeping them apart is what stops the press from flickering — a local
+   * withdrawal alone would be undone by the very next publish, sixteen
+   * milliseconds later, and the child would see the bell blink.
+   */
+  let available = true;
+  let asked = false;
+  const paintErrand = (): void => {
+    errandButton.classList.toggle('is-hidden', !available || asked);
+  };
+
+  const errandButton = document.createElement('button');
+  errandButton.type = 'button';
+  errandButton.className = 'hud-button hud-button--errand';
+  // Not visible text: this names the button for assistive tech and nothing else.
+  errandButton.setAttribute('aria-label', 'ask the town for something to do');
+  errandButton.append(icon(ERRAND_ICON));
+  errandGroup.append(errandButton);
+  errandButton.addEventListener('click', () => {
+    // Asked first, reported second. If `onErrand` throws, the press is still
+    // spent and the bell cannot be stranded on screen over a town that will
+    // never answer it.
+    asked = true;
+    paintErrand();
+    options.onErrand();
+  });
 
   const row = document.createElement('div');
   row.className = 'hud-vehicles';
@@ -183,6 +250,18 @@ export function createVehicleHud(options: VehicleHudOptions): VehicleHud {
       // Repainted on withdrawal as well as on raise, which is what returns the
       // button to the car that is actually driving once a switch settles.
       paintAbility();
+    },
+    setErrandAvailable(next): void {
+      available = next;
+      if (!next) {
+        // The town going busy is what spends a press, and it is the only event
+        // guaranteed to follow one. A press that was dropped by the pacer's
+        // busy gate — the one-frame race where the town took an errand as the
+        // finger landed — still arrives here, and without this the bell would
+        // stay down for the rest of the session, having asked for nothing.
+        asked = false;
+      }
+      paintErrand();
     },
     setMuted(next): void {
       muted = next;

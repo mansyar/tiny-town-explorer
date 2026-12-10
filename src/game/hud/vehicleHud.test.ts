@@ -21,6 +21,7 @@ describe('the pending answer to a switch tap', () => {
     return createVehicleHud({
       onSelect: vi.fn(),
       onAbility: vi.fn(),
+      onErrand: vi.fn(),
       onMute: vi.fn(),
     });
   }
@@ -123,6 +124,171 @@ describe('the pending answer to a switch tap', () => {
 });
 
 /**
+ * The errand bell: the one control a child can use to make the town offer
+ * something, instead of waiting to be offered one.
+ *
+ * It is the only button here that does not survive its own press, so most of
+ * this is about the order of two things — the answer, and the disappearance —
+ * and about not letting the disappearance become a second writer of a state the
+ * controller publishes every frame.
+ */
+describe('the errand bell', () => {
+  function hud(onErrand = vi.fn()) {
+    return {
+      onErrand,
+      view: createVehicleHud({
+        onSelect: vi.fn(),
+        onAbility: vi.fn(),
+        onMute: vi.fn(),
+        onErrand,
+      }),
+    };
+  }
+
+  /** The bell itself, which is the only control in its own group. */
+  function bell(view: ReturnType<typeof createVehicleHud>): HTMLButtonElement {
+    const button = view.element.querySelector<HTMLButtonElement>('.hud-button--errand');
+    if (button === null) {
+      throw new Error('the errand bell is not in the DOM');
+    }
+    return button;
+  }
+
+  it('is a button with an icon, an aria-label, and nothing a child must read', () => {
+    const { view } = hud();
+    const button = bell(view);
+
+    expect(button.type).toBe('button');
+    expect(button.getAttribute('aria-label')).toBe('ask the town for something to do');
+    expect(button.querySelector('svg')).not.toBeNull();
+    // The zero-text pillar, and the single most important assertion in this
+    // describe: a bell that says "HELP" would teach the child that the game
+    // expects reading.
+    expect(view.element.textContent?.trim()).toBe('');
+  });
+
+  it('sits in a group of its own, ahead of the four vehicle buttons', () => {
+    const { view } = hud();
+    const group = bell(view).parentElement;
+    const row = view.element.querySelector('.hud-vehicles');
+
+    // Its own group, so the four vehicles keep reading as one row rather than
+    // becoming five things in a line.
+    expect(group).not.toBeNull();
+    expect(group).not.toBe(row);
+    expect(group?.querySelectorAll('.hud-button')).toHaveLength(1);
+    // Ahead of the row, which is what puts it on the left without touching the
+    // row's own markup.
+    const order = [...view.element.children];
+    expect(order.indexOf(group as Element)).toBeLessThan(order.indexOf(row as Element));
+  });
+
+  it('shows while the town is idle and withdraws when the town is busy', () => {
+    const { view } = hud();
+
+    // Available on creation: the town is idle at boot, and a bell that appeared
+    // a frame later would be a small unasked-for surprise.
+    expect(bell(view).classList.contains('is-hidden')).toBe(false);
+
+    view.setErrandAvailable(false);
+    expect(bell(view).classList.contains('is-hidden')).toBe(true);
+    view.setErrandAvailable(true);
+    expect(bell(view).classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('paints the two states as classes, never as inline styles', () => {
+    const { view } = hud();
+    view.setErrandAvailable(false);
+
+    // The house styles by class, per `index.html`. An inline style here would
+    // be the only such style in the file and would beat every later rule.
+    expect(bell(view).getAttribute('style')).toBeNull();
+    expect(bell(view).className).toContain('is-hidden');
+  });
+
+  it('answers the tap in the same turn, and is gone before anything can await', () => {
+    const { onErrand, view } = hud();
+
+    bell(view).dispatchEvent(new Event('click'));
+
+    // Both assertions are synchronous on purpose. There is no `await` in the
+    // handler, so by the time `dispatchEvent` returns the town has been asked
+    // and the button has already left. A handler that awaited anything would
+    // leave this first line failing instead of passing late.
+    expect(onErrand).toHaveBeenCalledOnce();
+    expect(bell(view).classList.contains('is-hidden')).toBe(true);
+  });
+
+  it('takes every one of four mashed taps, and does not guard the second', () => {
+    const { onErrand, view } = hud();
+
+    for (let press = 0; press < 4; press += 1) {
+      bell(view).dispatchEvent(new Event('click'));
+    }
+
+    // Four reports and one errand. The button deliberately does not count taps
+    // or swallow the third: one-ask-one-errand is the pacer's rule, already
+    // tested there, and a second guard here would be a second writer of it.
+    expect(onErrand).toHaveBeenCalledTimes(4);
+  });
+
+  it('comes back once the errand its tap asked for has finished', () => {
+    const { view } = hud();
+
+    bell(view).dispatchEvent(new Event('click'));
+    expect(bell(view).classList.contains('is-hidden')).toBe(true);
+
+    // The errand the ask produced. The bell is already down and stays down —
+    // this publish is the town catching up with the button, not a second
+    // withdrawal of the bell's own.
+    view.setErrandAvailable(false);
+    expect(bell(view).classList.contains('is-hidden')).toBe(true);
+
+    // The errand is over. This is also where the ask is spent: a press that
+    // asked for something now demonstrably has its errand, so the bell is
+    // allowed to be offered again.
+    view.setErrandAvailable(true);
+    expect(bell(view).classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('cannot be stranded down by a press that never became an errand', () => {
+    const { view } = hud();
+
+    // The one race there is: the town takes an errand in the same frame the
+    // press lands, so the ask is dropped by the pacer's busy gate and no errand
+    // is ever drawn from it. The town going busy is what spends the press.
+    bell(view).dispatchEvent(new Event('click'));
+    view.setErrandAvailable(false);
+    view.setErrandAvailable(true);
+
+    expect(bell(view).classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('leaves the other six controls exactly as they were', () => {
+    const { view } = hud();
+    const row = view.element.querySelector('.hud-vehicles');
+
+    // Six controls and a new group, not seven in one row: the row still holds
+    // the four vehicles, and the ability and mute buttons are still their own
+    // elements rather than having been absorbed.
+    expect(row?.querySelectorAll('.hud-button')).toHaveLength(4);
+    expect(view.element.querySelector('.hud-button--ability')).not.toBeNull();
+    expect(view.element.querySelector('.hud-button--mute')).not.toBeNull();
+    expect(view.element.querySelectorAll('.hud-button')).toHaveLength(7);
+
+    // And asking for an errand has not dimmed, hidden, or otherwise touched any
+    // of them.
+    bell(view).dispatchEvent(new Event('click'));
+    expect(view.element.querySelector('.hud-button--ability')?.className).not.toContain(
+      'is-hidden',
+    );
+    expect(
+      view.element.querySelector('.hud-button--fire')?.classList.contains('is-active'),
+    ).toBe(false);
+  });
+});
+
+/**
  * The rest of the switcher's job, pinned for the same reason: lifting this file
  * out of the coverage exclusion means its behaviour is now measured, and a mute
  * button that silently stopped working is precisely the regression that
@@ -133,6 +299,7 @@ describe('the vehicle switcher controls', () => {
     return createVehicleHud({
       onSelect: vi.fn(),
       onAbility: vi.fn(),
+      onErrand: vi.fn(),
       onMute: vi.fn(),
     });
   }
@@ -148,7 +315,12 @@ describe('the vehicle switcher controls', () => {
 
   it('reports the vehicle a tap chose', () => {
     const onSelect = vi.fn();
-    const view = createVehicleHud({ onSelect, onAbility: vi.fn(), onMute: vi.fn() });
+    const view = createVehicleHud({
+      onSelect,
+      onAbility: vi.fn(),
+      onMute: vi.fn(),
+      onErrand: vi.fn(),
+    });
 
     click(view, '.hud-button--iceCream');
     click(view, '.hud-button--police');
@@ -160,7 +332,12 @@ describe('the vehicle switcher controls', () => {
   it('reports the ability press and the mute press', () => {
     const onAbility = vi.fn();
     const onMute = vi.fn();
-    const view = createVehicleHud({ onSelect: vi.fn(), onAbility, onMute });
+    const view = createVehicleHud({
+      onSelect: vi.fn(),
+      onAbility,
+      onMute,
+      onErrand: vi.fn(),
+    });
 
     click(view, '.hud-button--ability');
     expect(onAbility).toHaveBeenCalledOnce();

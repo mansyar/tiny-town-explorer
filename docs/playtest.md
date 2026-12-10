@@ -889,3 +889,77 @@ independently, so this section records a pass as a pass rather than dressing it
 up as a measured result. The two manifests are also pinned in
 `vehicleHud.test.ts`, which was verified non-vacuous by stashing the fix and
 watching exactly those two cases fail.
+
+## Child-initiated errands (track `child-initiated-errands_20260926`)
+
+A child who wants something to happen can now ask for it: a pulsing bell
+button, bottom-left whenever the town is idle, asks the town for its next
+errand. The ask only marks the calm gap due — the errand is the rotation's own
+next draw, through the same morph and town-at-a-time gate — and the bell is
+gone for the whole errand including its celebration. The first gap of a
+session also shortened from 60–90s to 15–25s, so a passive child (FR5) is not
+left in silence; every gap after the first errand is unchanged.
+
+### Automated gates - 2026-12-10
+
+Biome clean (165 files), TypeScript clean, **935 tests across 70 files** (up
+from 906 after the instant-vehicle-switch review fix). Overall coverage
+**91.77% statements / 87.73% branches / 93.47% functions / 91.65% lines**;
+`calmGapPacer.ts`, `missionRotation.ts` and `vehicleHud.ts` each measure 100%
+statements, and `src/game/game.ts` **94.74% statements / 86.66% branches**.
+`audioEngine.ts` remains at its pre-existing 55.11% statements — the Web Audio
+hardware paths are still uncovered by anything automated; the new ding's
+schedule is a pure function (`dingSchedule`) and is covered as such. Production
+build reports **49 precache entries / 4,251.98 KiB**: still 49 entries, so the
+track added no asset and no precache entry; the known chunk-size warning is
+unchanged and out of scope.
+
+One honest blemish in the gate record: the first coverage run this session
+timed out — four tests hit the 5s test timeout, three test files never started
+a worker, and only 865 of 935 tests ran. No assertion failed; the default fork
+parallelism oversubscribes this 20-logical-core machine under coverage
+instrumentation (transform alone took 568s). Rerun with `--maxWorkers=4
+--testTimeout=20000` passed **935/935 in 17.45s** with the figures above. The
+rerun is recorded rather than silently substituted, because a gate that only
+passes on retry is exactly the kind of thing this file exists to say out loud.
+
+### Browser and target-device verification - NOT DONE
+
+Recorded as not done, not ticked by proxy. Neither the Phase 4 manual checks
+(the bell appearing, hiding and returning; pulse and press composing; the ding
+pleasing rather than chirping; 810px portrait clearance — 512px group end
+against the ability button's 610px left edge) nor the Phase 5 browser steps
+were performed in this session, and no physical iPad 9th-generation pass was
+run. The outstanding checks, verbatim in substance from the plan:
+
+1. Fresh load untouched: first errand within 15–25s, the following gap 60–90s.
+2. Fresh load, tap the bell: answered in the same turn, morph to that errand's
+   vehicle.
+3. Bell tapped four times in rapid succession: exactly one errand, never the
+   previous one.
+4. Mid-errand including celebration: bell absent, unreachable.
+5. After the celebration: bell returns, next gap 60–90s.
+6. Portrait collision check at 810px in both orientations, on the device.
+7. No visible text anywhere; muting silences the ding.
+8. Physical iPad 9th-generation pass.
+
+The owner's decision on 2026-12-10 was to record this gap as outstanding debt
+and open the PR noting it, rather than hold the track. Until the pass above is
+run, the bell's appearance and the ding's sound rest on the unit tests below
+and on arithmetic, not on eyes or ears.
+
+### Cases covered by unit tests rather than by hand
+
+- **First gap:** opens on the 15–25s range, re-rolls the caller's range for
+  every later gap, and holds the first gap back while busy; a caller that says
+  nothing (both mission-specific pacers) keeps its own range throughout.
+- **The ask:** marks the gap due so the next non-busy `update` draws; draws
+  nothing itself; a second ask in the same frame is a no-op; an ask made while
+  busy is dropped, never queued; the errand produced is never the previous one.
+- **The bell:** visible only while idle and unasked; withdrawn on the press
+  itself and on errand start; a press before the HUD exists is a no-op and
+  cannot strand a later bell; the control count is pinned at seven.
+- **The ding:** two rising tones from `dingSchedule`, under half a second,
+  above the jingle's pitch band; answered in the controller's ask handler in
+  the same turn, and nowhere in the spawn path, so town-offered errands stay
+  silent (whether the notes please is the ears check above, still open).

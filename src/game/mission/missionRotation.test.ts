@@ -38,27 +38,32 @@ function untilDue(unit: ReturnType<typeof rotation>, limit = 300) {
 }
 
 describe('the shared calm gap', () => {
-  it('opens inside the shipped 60–90s window at both ends', () => {
-    expect(rotation({ random: fixedRandom(0) }).secondsUntilDue()).toBe(60);
-    expect(rotation({ random: fixedRandom(1) }).secondsUntilDue()).toBe(90);
+  it('opens on the town’s shorter first gap, not the shipped 60–90s window', () => {
+    // The deliberate v1 deviation (spec FR5): a session nobody touches must not
+    // spend a minute and a half in silence before its first errand.
+    expect(rotation({ random: fixedRandom(0) }).secondsUntilDue()).toBe(15);
+    expect(rotation({ random: fixedRandom(0.5) }).secondsUntilDue()).toBe(20);
+    expect(rotation({ random: fixedRandom(1) }).secondsUntilDue()).toBe(25);
   });
 
-  it('re-rolls inside the same window after every draw', () => {
+  it('re-rolls inside the shipped window after the short first gap', () => {
     const low = rotation({ random: fixedRandom(0) });
+    expect(low.secondsUntilDue()).toBe(15);
     untilDue(low);
     expect(low.secondsUntilDue()).toBe(60);
 
     const high = rotation({ random: fixedRandom(1) });
+    expect(high.secondsUntilDue()).toBe(25);
     untilDue(high);
     expect(high.secondsUntilDue()).toBe(90);
   });
 
-  it('holds the whole gap back while any mission is running', () => {
+  it('holds the first gap back while any mission is running', () => {
     const unit = rotation();
     for (let frame = 0; frame < 600; frame += 1) {
       expect(unit.update(1 / 60, true)).toBeUndefined();
     }
-    expect(unit.secondsUntilDue()).toBe(60);
+    expect(unit.secondsUntilDue()).toBe(15);
     expect(untilDue(unit, 0.001).mission).toBeUndefined();
     expect(untilDue(unit).mission).toBe('fire');
   });
@@ -66,7 +71,75 @@ describe('the shared calm gap', () => {
   it('never counts a negative frame as time passing', () => {
     const unit = rotation();
     unit.update(-100, false);
+    expect(unit.secondsUntilDue()).toBe(15);
+  });
+});
+
+describe('asking the town for its next errand', () => {
+  it('makes the next tick due, and only the next tick', () => {
+    const unit = rotation();
+    expect(unit.secondsUntilDue()).toBe(15);
+    // The ask draws nothing itself. `update` stays the only place a mission id
+    // is ever produced, which is what lets `tickPacers` remain the single
+    // dispatch in the controller rather than growing a second spawn path.
+    expect(unit.callNow()).toBeUndefined();
+    expect(unit.lastMissionId()).toBeUndefined();
+    expect(untilDue(unit, 0.001).mission).toBe('fire');
+  });
+
+  it('reports due the instant it is asked', () => {
+    const unit = rotation();
+    expect(unit.secondsUntilDue()).toBe(15);
+    unit.callNow();
+    // The countdown is what a reader trusts, so an ask has to show up in it
+    // rather than hiding in a flag no caller can see.
+    expect(unit.secondsUntilDue()).toBeLessThanOrEqual(0);
+  });
+
+  it('yields one errand however many times it is asked, then re-arms the shipped gap', () => {
+    const unit = rotation();
+    unit.callNow();
+    unit.callNow();
+    unit.callNow();
+    expect(untilDue(unit, 0.001).mission).toBe('fire');
+    // The gap is already back inside the shipped window after that one draw,
+    // so the second and third asks were absorbed by the same marker instead of
+    // queueing. This is the mash-safety property, and it is the whole reason
+    // the ask needs no idempotence flag of its own.
     expect(unit.secondsUntilDue()).toBe(60);
+    expect(untilDue(unit, 0.001).mission).toBeUndefined();
+  });
+
+  it('drops an ask that lands while a mission is still running', () => {
+    // The bell is hidden while a mission runs, so the only way to get here is
+    // the one-frame race where a pointerdown is already in flight when the
+    // errand starts. The existing busy gate takes the ask down with it: a
+    // marker that survived a whole mission would fire a back-to-back errand
+    // with no calm gap at all, minutes after anything the child actually did.
+    const unit = rotation();
+    unit.callNow();
+    for (let frame = 0; frame < 600; frame += 1) {
+      expect(unit.update(1 / 60, true)).toBeUndefined();
+    }
+    // The countdown is paused where it stood, as any busy frame pauses it, so
+    // the town goes quiet the long way instead of serving the ask on the spot.
+    expect(unit.secondsUntilDue()).toBe(15);
+    expect(untilDue(unit, 0.001).mission).toBeUndefined();
+    expect(untilDue(unit).mission).toBe('fire');
+    expect(unit.secondsUntilDue()).toBe(60);
+  });
+
+  it('still refuses to repeat the mission that just ran, asked or not', () => {
+    const unit = rotation({ random: seqRandom(...Array(200).fill(0)) });
+    let previous = untilDue(unit).mission;
+    expect(previous).toBeDefined();
+    for (let ask = 0; ask < 20; ask += 1) {
+      unit.callNow();
+      const next = untilDue(unit, 0.001).mission;
+      expect(next).toBeDefined();
+      expect(next).not.toBe(previous);
+      previous = next;
+    }
   });
 });
 
@@ -127,6 +200,10 @@ describe('the draw is uniform across the other three', () => {
 describe('the dev calm-gap override', () => {
   it('opens inside a caller-supplied window instead of the shipped 60–90s', () => {
     const unit = rotation({ minSeconds: 2, maxSeconds: 2 });
+    // This assertion is now doing double duty: it is the shipped-window test and
+    // it is the guard that the dev override reaches the *first* gap too. If the
+    // override only moved the re-roll, this would read 15 and a developer using
+    // `?calmGap=2` would sit through a real fifteen seconds wondering why.
     expect(unit.secondsUntilDue()).toBe(2);
     const { mission, elapsed } = untilDue(unit);
     expect(mission).toBe('fire');

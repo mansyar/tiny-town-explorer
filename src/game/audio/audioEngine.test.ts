@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   cappedGain,
+  DING_STEPS,
+  dingSchedule,
   hornSchedule,
   JINGLE_STEPS,
   jingleSchedule,
@@ -121,6 +123,60 @@ describe('the sploosh', () => {
     }
     const last = tones[tones.length - 1];
     expect((last?.at ?? 0) + (last?.seconds ?? 0)).toBeLessThan(0.6);
+  });
+});
+
+describe('the errand bell', () => {
+  it('rings two notes, rising, from the start time it was given', () => {
+    const tones = dingSchedule(3);
+    // Two notes and no more: this is the sound of an answer, and an answer that
+    // takes a second to finish has stopped being an answer.
+    expect(tones.length).toBe(2);
+    expect(tones[0]?.at).toBe(3);
+    // Rising, like the jingle and unlike the splash: a bell is struck upward.
+    expect(tones[1]?.frequency ?? 0).toBeGreaterThan(tones[0]?.frequency ?? 0);
+  });
+
+  it('is over inside one beat, so it answers and gets out of the way', () => {
+    const tones = dingSchedule(0);
+    for (let index = 1; index < tones.length; index += 1) {
+      const previous = tones[index - 1];
+      const tone = tones[index];
+      expect(tone?.at).toBeCloseTo((previous?.at ?? 0) + (previous?.seconds ?? 0));
+    }
+    for (const tone of tones) {
+      expect(tone.seconds).toBeGreaterThan(0);
+    }
+    const last = tones[tones.length - 1];
+    expect((last?.at ?? 0) + (last?.seconds ?? 0)).toBeLessThan(0.5);
+  });
+
+  it('sits above the jingle, so the bell is not mistaken for the truck', () => {
+    // The town has to be able to tell "I asked and got one" from "the ice-cream
+    // truck sang". Both are musical and both rise, so the separation is
+    // deliberate rather than incidental: the bell is the highest voice in the
+    // game and the shortest.
+    const jingleTop = Math.max(...JINGLE_STEPS.map((step) => step.frequency));
+    expect(Math.min(...DING_STEPS.map((step) => step.frequency))).toBeGreaterThan(
+      jingleTop,
+    );
+    const jingleSeconds = JINGLE_STEPS.reduce((total, step) => total + step.seconds, 0);
+    const dingSeconds = DING_STEPS.reduce((total, step) => total + step.seconds, 0);
+    expect(dingSeconds).toBeLessThan(jingleSeconds / 2);
+  });
+
+  it('rings through the same voice path as every other synthesized sound', () => {
+    // Not a test of the ding, exactly, but of the claim that it cannot be
+    // quieter or louder than the horn by accident. `Tone[]` is the only thing
+    // `scheduleTones` accepts, and `scheduleTones` is the only thing that
+    // touches the graph, so a ding of this shape inherits the master cap, the
+    // mute ramp and the suspended-before-unlock silence for free. Testing those
+    // three per voice would be testing the graph nine times over — and a voice
+    // that checked `muted` itself would be a second writer of mute state.
+    const horn = hornSchedule(0);
+    expect(Object.keys(dingSchedule(0)[0] ?? {}).sort()).toEqual(
+      Object.keys(horn[0] ?? {}).sort(),
+    );
   });
 });
 

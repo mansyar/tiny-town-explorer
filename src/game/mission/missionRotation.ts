@@ -20,6 +20,21 @@
 import { CALM_MAX_SECONDS, CALM_MIN_SECONDS, createCalmGapPacer } from './calmGapPacer';
 import type { MissionId } from './missionRegistry';
 
+/**
+ * The town's opening quiet gap (spec FR5), and the deliberate v1 deviation
+ * from the 60-90s window the rest of the pacer ships.
+ *
+ * A 3-to-5-year-old who opens the app and taps around has one minute and a half
+ * of nothing to drive to before the first errand arrives, and the helper hand
+ * only wakes once a mission is already `awaiting`. Fifteen to twenty-five
+ * seconds is long enough not to ambush a child who is still working out that
+ * the car moves, and short enough that a child who has given up is not in
+ * silence. Every later gap re-rolls the shipped window, so the town still
+ * breathes; this only changes how the session opens.
+ */
+export const FIRST_CALM_MIN_SECONDS = 15;
+export const FIRST_CALM_MAX_SECONDS = 25;
+
 export interface MissionRotationOptions {
   /** Missions eligible to be drawn, in stable order. */
   readonly missions: readonly MissionId[];
@@ -40,6 +55,15 @@ export interface MissionRotation {
   /** The mission that went last, or `undefined` before the first draw. */
   lastMissionId(): MissionId | undefined;
   /**
+   * Asks the town for its next errand now, ahead of the calm gap.
+   *
+   * The errand chosen is the one the rotation would have drawn anyway, minus
+   * the one that just ran: the ask changes *when*, never *which*, so the
+   * town cannot be argued into a particular errand. Nothing is drawn here —
+   * `update` stays the only place a mission id appears.
+   */
+  callNow(): void;
+  /**
    * Ticks the calm gap and returns the mission to run, if it is time.
    *
    * `busy` is true while any mission is already running: the countdown pauses
@@ -50,6 +74,12 @@ export interface MissionRotation {
 }
 
 export function createMissionRotation(options: MissionRotationOptions): MissionRotation {
+  // The dev override wins over both ranges, including the first. A developer
+  // running `?calmGap=2` is testing mission arrival, not the opening wait, so
+  // it would be no use to them if the first errand still held a real 15s.
+  const firstMinSeconds = options.minSeconds ?? FIRST_CALM_MIN_SECONDS;
+  const firstMaxSeconds = options.maxSeconds ?? FIRST_CALM_MAX_SECONDS;
+
   const pacer = createCalmGapPacer({
     // All at the same point with a zero separation: the distance rule becomes
     // "any candidate except the last one drawn", which is FR11 verbatim.
@@ -57,6 +87,8 @@ export function createMissionRotation(options: MissionRotationOptions): MissionR
     minDistance: 0,
     minSeconds: options.minSeconds ?? CALM_MIN_SECONDS,
     maxSeconds: options.maxSeconds ?? CALM_MAX_SECONDS,
+    firstMinSeconds,
+    firstMaxSeconds,
     random: options.random,
   });
 
@@ -65,6 +97,7 @@ export function createMissionRotation(options: MissionRotationOptions): MissionR
     // Justified upcast: every pool member was handed in as a MissionId, so
     // the pacer can only ever remember one.
     lastMissionId: () => pacer.lastHouseId() as MissionId | undefined,
+    callNow: () => pacer.callNow(),
     update: (deltaSeconds, busy) =>
       pacer.update(deltaSeconds, busy) as MissionId | undefined,
   };

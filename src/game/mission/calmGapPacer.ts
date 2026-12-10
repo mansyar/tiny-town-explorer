@@ -40,6 +40,17 @@ export interface CalmGapPacerOptions {
   readonly maxSeconds: number;
   /** Preferred distance from the last house, in world units. */
   readonly minDistance: number;
+  /**
+   * Shortest gap before the *first* mission, when it differs from the rest.
+   *
+   * The town opens on a shorter gap so a session nobody touches is not a
+   * minute and a half of silence (spec FR5). Defaults to `minSeconds`, so a
+   * caller that says nothing here — `firePacer` and `iceCreamPacer` — keeps
+   * its own range for the first mission too and is unchanged by this option.
+   */
+  readonly firstMinSeconds?: number;
+  /** Longest gap before the first mission. Defaults to `maxSeconds`. */
+  readonly firstMaxSeconds?: number;
   /** Injectable for deterministic tests; defaults to `Math.random`. */
   readonly random?: () => number;
 }
@@ -55,6 +66,15 @@ export interface CalmGapPacer {
    * module's separation rule and last-house memory.
    */
   pickHouse(): string | undefined;
+  /**
+   * Marks the pending gap due, so the next non-busy `update` draws.
+   *
+   * The ask returns nothing and draws nothing: `update` stays the only place a
+   * house is ever handed out, which is what keeps the caller's dispatch the one
+   * place an errand can start. The marker is consumed by the tick that honours
+   * it, so asking twice cannot queue two houses.
+   */
+  callNow(): void;
   /**
    * Ticks the gap and returns the house to use, if it is time.
    *
@@ -75,8 +95,16 @@ export function createCalmGapPacer(options: CalmGapPacerOptions): CalmGapPacer {
 
   const rollCalmGap = (): number => minSeconds + random() * (maxSeconds - minSeconds);
 
-  let remaining = rollCalmGap();
+  // The first gap may be its own range; every re-roll after it is the caller's
+  // shipped range, so one short opening errand cannot make the town anxious.
+  const firstMinSeconds = options.firstMinSeconds ?? minSeconds;
+  const firstMaxSeconds = options.firstMaxSeconds ?? maxSeconds;
+  let remaining = firstMinSeconds + random() * (firstMaxSeconds - firstMinSeconds);
   let lastHouseId: string | undefined;
+  // An outstanding ask, kept beside the countdown rather than inside it so the
+  // countdown stays truthful while busy: the busy branch drops the ask and
+  // leaves `remaining` exactly where the pause found it.
+  let asked = false;
 
   /**
    * A house the kid has not just driven to. The distance rule is preferred, but
@@ -117,21 +145,36 @@ export function createCalmGapPacer(options: CalmGapPacerOptions): CalmGapPacer {
   };
 
   return {
-    secondsUntilDue: () => remaining,
+    secondsUntilDue: () => (asked ? 0 : remaining),
     lastHouseId: () => lastHouseId,
     pickHouse,
+    callNow: () => {
+      asked = true;
+    },
 
     update: (deltaSeconds, busy) => {
       const delta = Math.max(deltaSeconds, 0);
       // A mission in flight is the kid's turn; the town waits its turn.
       if (busy) {
+        // An ask is a request for *now*, so if now has gone by it is dropped
+        // rather than held. A marker that survived a whole mission would fire
+        // a back-to-back errand with no calm gap at all, minutes after anything
+        // the child actually did — a lateness no caller could see coming.
+        asked = false;
         return undefined;
       }
 
-      remaining -= delta;
-      if (remaining > 0) {
-        return undefined;
+      // An asked gap has nothing left to wait out, so neither the frame's delta
+      // nor the time check applies to it. Either way the marker is spent by
+      // this tick, which is what makes a second ask in the same frame a no-op
+      // rather than a second errand.
+      if (!asked) {
+        remaining -= delta;
+        if (remaining > 0) {
+          return undefined;
+        }
       }
+      asked = false;
 
       const house = chooseHouse();
       remaining = rollCalmGap();
