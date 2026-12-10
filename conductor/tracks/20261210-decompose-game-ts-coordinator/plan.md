@@ -1,6 +1,6 @@
 # Decompose `game.ts` Coordinator — Implementation Plan
 
-> **Branch:** `refactor/20261210-decompose-game-ts-coordinator`
+> **Branch:** `t3/complete-decompose-game-ts-coordinator`
 > **Base:** `main` @ `bd79e442b9ef1e9e97a7fce2f4f1954450186322`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
