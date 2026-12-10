@@ -1,0 +1,93 @@
+{
+  "prefix": "before",
+  "viewport": "1500x1050",
+  "dpr": 1,
+  "ready": {
+    "hud": 7,
+    "canvas": true
+  },
+  "images": [
+    "conductor\\tracks\\20261210-fidelity-pass-1\\verification\\phase-3-before-pond.png"
+  ],
+  "midTap0": {
+    "focus": {
+      "x": -1.5,
+      "z": -2.5
+    },
+    "screen": {
+      "x": 329.2714651940041,
+      "y": 822.5000000000001
+    }
+  },
+  "junctionTap0": {
+    "focus": {
+      "x": -1.5,
+      "z": 0.3769299607515807
+    },
+    "screen": {
+      "x": 1013.2259974401626,
+      "y": 735.5377788921351
+    }
+  },
+  "junctionArrival": {
+    "focusX": 0.2710899671358154,
+    "focusZ": 0.5030563384312856,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "pondhopTap0": {
+    "focus": {
+      "x": 0.2710904428754211,
+      "z": 0.5030563202247447
+    },
+    "screen": {
+      "x": 642.2887096320575,
+      "y": 646.5637793259003
+    }
+  },
+  "pondTap0": {
+    "focus": {
+      "x": 0.5060911874679799,
+      "z": 1.5513546598958559
+    },
+    "screen": {
+      "x": 616.1050332096054,
+      "y": 618.4699534697529
+    }
+  },
+  "pondArrival": {
+    "focusX": 0.49933601758422763,
+    "focusZ": 2.6034090889172274,
+    "viewportAspect": 1.4285714285714286,
+    "zoom": 1,
+    "pixelRatio": 1,
+    "shadowPass": true
+  },
+  "pond": {
+    "name": "pond",
+    "sampleCount": 13,
+    "firstFrame": 1,
+    "lastFrame": 13,
+    "peakTriangles": 49018,
+    "averageTriangles": 48543.230769230766,
+    "peakCalls": 216,
+    "averageCalls": 214.3846153846154,
+    "context": {
+      "focusX": 0.4993360118298231,
+      "focusZ": 2.6034093365679603,
+      "viewportAspect": 1.4285714285714286,
+      "zoom": 1,
+      "pixelRatio": 1,
+      "shadowPass": true
+    },
+    "contextConsistent": true
+  },
+  "inventoryAt-pond": {
+    "meshes": 329,
+    "visibleMeshes": 269,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 49428
+  }
+}
