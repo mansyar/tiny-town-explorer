@@ -203,7 +203,7 @@ was created.
   - [x] Keep it silent when muted and before the audio unlock, exactly as every other sound. — **Nothing to implement, and nothing to test.** Mute is a gain node and unlock is a suspended context; neither is a property of a voice, and no voice checks either. A test per voice would test the graph once per voice, and a `ding` that checked `muted` itself would be a second writer of mute state. The guarantee is structural, and the test that pins it is the shape check: `Tone[]` is all `scheduleTones` accepts, so a ding of that shape inherits the cap, the ramp and the silence for free.
   - [x] Extend `audioEngine.test.ts` for the schedule and both silences. — Four cases: two notes rising from the given start time; over inside one beat; **above the jingle, under half its length**; and the shared voice path.
   - [x] **Deviation:** the ding is called from `callErrandNow`, not from where the errand starts. A ding at the start of every errand would sound for the three in four the town offered by itself, so a child would be right about a quarter of the time — the sound would be teaching them their action does not cause what follows. A test now pins that the town-offered errand rings nothing.
-  - [x] **The pitch is the highest voice in the game on purpose.** D6 then D7, both above the jingle's top C6. The jingle already rises and already means "something good is being offered"; sharing its register would leave a child unable to tell what they asked for from what the town did on its own.
+  - [x] **The pitch is the highest voice in the game on purpose.** D6 then G6, both above the jingle's top C6. The jingle already rises and already means "something good is being offered"; sharing its register would leave a child unable to tell what they asked for from what the town did on its own.
   - [x] **Run:** red 4 failed / 15 passed (`dingSchedule is not a function`), from `62df958`. Green **101 passed / 2 files** targeted, **926 passed / 70 files** full, Biome clean across 165 files, typecheck clean. `audioEngine.ts` coverage is the file's pre-existing low (the test file is purely functional and never instantiates an engine, so every voice method sits in the uncovered range); the new schedules are covered.
   - [x] **Commit:** `feat(audio): synthesize the bell's ding`
 
@@ -220,7 +220,7 @@ was created.
 
 **The second decision, which is a constraint and not a choice: the two reads of `missions.isBusy()` sit on opposite sides of the dispatch.** Same predicate, same function, so the button and the spawn gate cannot disagree about whether the town is free. But reading it *before* the dispatch would leave the bell up for one more frame when an errand starts, and "withdraws the errand in the same frame the errand starts" is a test that has to decide between them. It reads after.
 
-**The ding is called from the ask, not from where the errand starts.** The plan did not say, and the two candidates were both defensible in isolation. A ding at the start of every errand would sound for the three in four that the town offered by itself, so a child would be right about a quarter of the time — and a sound that is right a quarter of the time is worse than no sound, because it teaches that their action does not cause what follows. So the ding belongs to the ask and only the ask, and a test now pins that the town-offered errand rings nothing. The pitch follows from the same collision: the jingle already rises and already means *something good is being offered*, so the bell sits above it — D6 then D7 against the jingle's top C6 — and that separation is asserted, not assumed.
+**The ding is called from the ask, not from where the errand starts.** The plan did not say, and the two candidates were both defensible in isolation. A ding at the start of every errand would sound for the three in four that the town offered by itself, so a child would be right about a quarter of the time — and a sound that is right a quarter of the time is worse than no sound, because it teaches that their action does not cause what follows. So the ding belongs to the ask and only the ask, and a test now pins that the town-offered errand rings nothing. The pitch follows from the same collision: the jingle already rises and already means *something good is being offered*, so the bell sits above it — D6 then G6 against the jingle's top C6 — and that separation is asserted, not assumed.
 
 **Two mistakes this phase made, both caught before commit.** A test asserted the *fire* mission was no longer idle on the frame the errand started; the rotation draws at random from four errands and three are not the fire mission, so the test was about the bell and had reached for a specific errand to prove something generic. It now asserts the bell withdrew, which is the real statement and names no errand. Separately, `expect(game.world.park.state).not.toBe('complete')` read a property that does not exist and **passed vacuously** — a `.not.toBe` on a missing property can only ever succeed, so unlike its loudly-failing sibling it never reached a red run at all. `pnpm typecheck` caught it. On this phase typecheck was the only thing standing between a green run and a test that asserted nothing.
 
@@ -382,3 +382,46 @@ the following:
 - A measurable regression in draw calls, triangles, or the render inventory.
 - An unavailable iPad or device verification step; the phase remains incomplete
   rather than being marked by proxy.
+
+## Review fixes — Round 1 (2026-12-10)
+
+Read-only review of `e8aa320..9d3697d` (per-phase checkpoint diffs plus the
+integration diff), verdict **PASS WITH FINDINGS** — no Critical or High
+findings; all gates reproduced independently by the reviewer (935 tests,
+coverage and precache identical to the Phase 5 record). Full record:
+`review.md` beside this plan. Each finding was validated against HEAD by the
+primary before fixing; dispositions:
+
+- **F1 (Medium) — device verification outstanding → debt, not a fix.** AC9's
+  physical iPad part and the Phase 4/5 manual checks remain NOT DONE exactly
+  as recorded; the owner accepted the debt on 2026-12-10. Filed as
+  [mansyar/tiny-town-explorer#11](https://github.com/mansyar/tiny-town-explorer/issues/11)
+  and linked from the PR. AC9 is not claimed passed.
+- **F2 (Medium) — FR4's expanding ring missing → fixed `b4e7f35`.** Spec FR4
+  requires a press squash *and* an expanding ring; only squash + fade shipped.
+  `.hud-button--errand:active::after` now expands in the pending ring's mask
+  language while the finger is down — spent by the click that withdraws the
+  bell, so no JavaScript change. Its appearance joins the F1 device pass.
+- **F3 (Low) — bell could paint over a busy town at HUD creation → fixed
+  `b4e7f35`.** `available` defaulted true with no creation-time sync; a slow
+  boot with an errand already running could flash the bell for a frame.
+  `main.ts` now syncs `setErrandAvailable(!game.world.missions.isBusy())`
+  beside the existing `setActive` call.
+- **F4 (Low) — busy-ask controller test could not detect a queued ask →
+  fixed `39dfe2d`.** The test now asserts `rotation.secondsUntilDue() > 0`
+  after 600 busy frames; an outstanding ask marker reads 0 by the pacer's own
+  contract, so the drop is pinned at this layer too.
+- **F5 (Low) — `product.md` scoped the first-gap deviation to the fire
+  mission → fixed in the review commit.** The clause moved to the bell bullet
+  at town level ("whichever mission it brings"); the fire sentence is plain
+  60–90s again.
+- **F6 (Low) — Phase 3 record named the ding D6/D7 → corrected in the review
+  commit.** The code is 1174.66 / 1567.98 Hz = D6/G6
+  (`audioEngine.ts:104`); both plan mentions corrected. Shipped docs only ever
+  claimed "above the jingle", which remains true.
+
+Post-fix gates (2026-12-10): Biome clean (165 files), typecheck clean,
+**935 passed / 70 files**, coverage unchanged at 91.77% statements / 87.73%
+branches overall, build **precache 49 entries / 4,252.45 KiB** (the ring CSS).
+No second review round was needed: F2–F6 are fixed above and F1 is accepted
+debt, so nothing blocking remains open.

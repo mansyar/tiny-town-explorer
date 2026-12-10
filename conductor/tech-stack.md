@@ -380,7 +380,10 @@ errand.
     after dispatch) and never carries a mission id — the bell cannot name the
     errand it is about to cause. `VehicleHud` withdraws the bell on the press
     itself, so it cannot blink back on screen in the frame before the errand
-    starts.
+    starts. The press answers with the FR4 squash and an expanding ring
+    (`:active::after`, in the pending ring's mask language), added by this
+    track's review; the ring's appearance is part of the outstanding device
+    pass recorded in `docs/playtest.md`.
   - **The ding.** `audioEngine.ding()` is synthesized (`dingSchedule`, triangle
     tones), not a sampled `play`, and is answered in `callErrandNow()` in the
     same turn as the finger — not in `tickPacers`, so town-offered errands stay
@@ -388,8 +391,8 @@ errand.
   - **Still true, and still untouched:** the mission-specific pacers'
     (`firePacer`, `iceCreamPacer`) internal countdowns are not driven by
     anything; they remain pre-existing dead timing this track was forbidden to
-    touch. No new asset, precache entry (still **49**, measured **4,251.98
-    KiB**), dependency or visible text. Gates: **935 tests / 70 files**,
+    touch. No new asset, precache entry (still **49**, measured **4,252.45
+    KiB** after this track's review fix), dependency or visible text. Gates: **935 tests / 70 files**,
     overall coverage 91.77% statements / 87.73% branches, with
     `calmGapPacer.ts`, `missionRotation.ts` and `vehicleHud.ts` each at 100%
     statements. The physical iPad pass and the bell's hand-checked appearance
