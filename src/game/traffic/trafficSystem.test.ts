@@ -126,6 +126,15 @@ describe('a self-contained traffic system (FR9)', () => {
     expect(eight).not.toEqual(seven);
   });
 
+  it('starts different seeds in different places, and the same seed in the same', () => {
+    const seven = createTrafficSystem({ grid, seed: 7 }).footprints().map(centreOf);
+    const alsoSeven = createTrafficSystem({ grid, seed: 7 }).footprints().map(centreOf);
+    const eight = createTrafficSystem({ grid, seed: 8 }).footprints().map(centreOf);
+
+    expect(alsoSeven).toEqual(seven);
+    expect(eight).not.toEqual(seven);
+  });
+
   it('keeps every wanderer on the road', () => {
     const trace = wander(createTrafficSystem({ grid, seed: 7 }), 30 * 20);
     for (const frame of trace) {

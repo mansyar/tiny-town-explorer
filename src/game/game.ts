@@ -141,6 +141,12 @@ export interface GameDeps {
   readonly camera: GameCamera;
   readonly grid: TownGrid;
   readonly calmGap?: GameCalmGap;
+  /**
+   * The session seed town mounting derives its per-surface arrangements
+   * from. Absent at boot, one is generated for the session; supplied
+   * (tests, dev probes), it is normalized and replays exactly (FR-1).
+   */
+  readonly sessionSeed?: number;
 }
 
 /**
@@ -360,7 +366,13 @@ export function createGame(deps: GameDeps): Game {
   // slots through accessors below, so the frame and the contract suite read
   // the same objects. Construction starts no work: `mount()` is called at
   // the edge where the inline mount used to start, after `world` exists.
-  const townMounting = createTownMounting({ grid, spawn, scene, fleet });
+  const townMounting = createTownMounting({
+    grid,
+    spawn,
+    scene,
+    fleet,
+    sessionSeed: deps.sessionSeed,
+  });
 
   let abilityBusy = false;
   /** Calm motion, as last told by the edge; fields built under it inherit it. */

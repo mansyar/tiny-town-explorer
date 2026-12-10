@@ -101,6 +101,11 @@ function deps(): GameDeps {
       'camera',
     ),
     grid: createTownGrid(),
+    // Pin the session seed so booted towns replay the same wanderers every
+    // run (production boots unseeded; see FR-1). This value derives the
+    // wanderer sub-seed 20260923 town mounting used before per-session
+    // variety, so existing boot expectations keep their exact arrangement.
+    sessionSeed: 1485747962,
   };
 }
 
