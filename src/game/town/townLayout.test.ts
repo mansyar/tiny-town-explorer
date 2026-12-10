@@ -519,6 +519,70 @@ describe('planTown — session variety (seeded dressing)', () => {
       expect(planTown(grid, seed), `seed ${seed}`).toEqual(planTown(grid, seed));
     }
   });
+
+  it('is stable across seeds outside the seeded surfaces (FR-6 lock)', () => {
+    // Only two surfaces may move with the seed: a parked car's kind (its
+    // model URL — position, yaw, fit and seat stay authored) and a greenery
+    // slot's model and yaw (its name, tile gate and offset stay authored).
+    // Mask exactly those fields and everything else — ground, roads,
+    // houses, driveways, positions, fits, names and counts — must deep-equal
+    // the unseeded plan for every seed.
+    const parkedIds = new Set(
+      grid.props.filter((prop) => isParkedCarKind(prop.kind)).map((prop) => prop.id),
+    );
+    const maskSeededSurfaces = (candidate: TownPlan): TownPlan['placements'] =>
+      candidate.placements.map((placement) => {
+        if (placement.kind !== 'model') {
+          return placement;
+        }
+        if (parkedIds.has(placement.name)) {
+          return { ...placement, url: '<seeded-parked-kind>' };
+        }
+        if (placement.name.startsWith('greenery-')) {
+          return { ...placement, url: '<seeded-greenery>', yaw: 0 };
+        }
+        return placement;
+      });
+    const authoredMasked = maskSeededSurfaces(plan);
+    const sweep = [...seeds, 42, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const seed of sweep) {
+      expect(maskSeededSurfaces(planTown(grid, seed)), `seed ${seed}`).toEqual(
+        authoredMasked,
+      );
+    }
+    // The grid itself never takes a seed: repeated construction from the
+    // authored map yields the identical grid (its data payload deep-equals;
+    // its methods are closures over that payload, so their outputs are
+    // pinned tile by tile below).
+    const first = createTownGrid(TOWN_MAP);
+    const second = createTownGrid(TOWN_MAP);
+    const dataOf = (candidate: ReturnType<typeof createTownGrid>) => ({
+      size: candidate.size,
+      tileSize: candidate.tileSize,
+      tiles: candidate.tiles,
+      houses: candidate.houses,
+      props: candidate.props,
+      parkTiles: candidate.parkTiles,
+      hidingSpots: candidate.hidingSpots,
+      parkSlots: candidate.parkSlots,
+      spawnPoints: candidate.spawnPoints,
+      bounds: candidate.bounds,
+    });
+    expect(dataOf(second)).toEqual(dataOf(first));
+    for (let y = 0; y < first.size; y += 1) {
+      for (let x = 0; x < first.size; x += 1) {
+        const tile = { x, y };
+        expect(second.tileAt(tile), `tile ${x},${y}`).toEqual(first.tileAt(tile));
+        expect(second.tileToWorld(tile), `tile ${x},${y}`).toEqual(
+          first.tileToWorld(tile),
+        );
+        expect(second.roadShape(tile), `tile ${x},${y}`).toEqual(first.roadShape(tile));
+        expect(second.roadConnections(tile), `tile ${x},${y}`).toEqual(
+          first.roadConnections(tile),
+        );
+      }
+    }
+  });
 });
 
 describe('planTown - FP2-P3 driveway decor', () => {

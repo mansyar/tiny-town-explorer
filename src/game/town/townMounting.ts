@@ -16,6 +16,7 @@ import type { PondDucks } from './pondDucks';
 import { createPondDucks } from './pondDucks';
 import { createSessionSeed, deriveSubSeed, normalizeSessionSeed } from './sessionSeed';
 import type { TownGrid } from './townGrid';
+import { planTown } from './townLayout';
 import type { TownMount } from './townRenderer';
 import { mountTown } from './townRenderer';
 import type { Vec2 } from './townTypes';
@@ -53,6 +54,14 @@ export interface TownMountSlots {
  * session seed.
  */
 const WANDERER_SUB_SEED_SALT = 1;
+
+/**
+ * Stable salt for the pond-duck surface's sub-seed derivation (FR-1, FR-5):
+ * the next free salt after the wanderers (1, here), the parked cars (2) and
+ * the dressing (3, both in `townLayout`), so the flock derives independently
+ * of every other surface.
+ */
+export const DUCK_SUB_SEED_SALT = 4;
 
 /**
  * Everything town mounting needs that it does not build itself: the town
@@ -170,7 +179,11 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
       admissionCheck: (url) => validateAssetAdmission([url])[0]?.reason,
     });
     const library: ModelLibrary = slots.library;
-    const town = await mountTown(grid, library, undefined, {
+    // The seeded plan: `planTown` derives its own parked-car (salt 2) and
+    // dressing (salt 3) sub-seeds from the one session seed, so the town
+    // `mountTown` builds varies per boot while an explicit session seed
+    // still replays it exactly (FR-1, FR-3, FR-4).
+    const town = await mountTown(grid, library, planTown(grid, sessionSeed), {
       // Add the synchronous base as soon as the renderer has it. The later
       // shadows, ducks, traffic actors, and car still join the same group.
       onBaseReady: (group) => deps.scene.add(group),
@@ -183,7 +196,10 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // The pond's ducks waddle at the water's edge — scenery in the town's
     // own graph — and the watcher arms the splash the car raises.
     slots.pondWatcher = createPondWatcher(grid);
-    const ducks = createPondDucks(grid);
+    // The duck surface's own sub-seed, derived from the one session seed:
+    // generated per boot, yet an explicit session seed still replays this
+    // flock exactly, launch after launch (FR-1, FR-5).
+    const ducks = createPondDucks(grid, deriveSubSeed(sessionSeed, DUCK_SUB_SEED_SALT));
     slots.pondDucks = ducks;
     town.group.add(ducks.group);
 
