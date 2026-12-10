@@ -39,14 +39,16 @@ function createDuck(): Object3D {
   // Standard materials with a soft toy sheen: matte feathers, a satin bill,
   // and glossy eyes. Geometry and colours are unchanged, so the flock's
   // silhouette and spots on the pond tile stay exactly as authored.
+  // Fidelity Pass 2 Phase 3 polish: feathers a touch more matte and the bill
+  // a touch more satin, so the flock reads less plastic at play distance.
   const yellow = new MeshStandardMaterial({
     color: DUCK_COLOR,
-    roughness: 0.68,
+    roughness: 0.62,
     metalness: 0,
   });
   const bill = new MeshStandardMaterial({
     color: DUCK_BEAK_COLOR,
-    roughness: 0.5,
+    roughness: 0.42,
     metalness: 0,
   });
   const eye = new MeshStandardMaterial({

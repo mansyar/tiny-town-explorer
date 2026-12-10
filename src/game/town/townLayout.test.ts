@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROAD_MODELS } from '../assets/modelRegistry';
+import { PROP_MODELS, ROAD_MODELS } from '../assets/modelRegistry';
 import { createTownGrid } from './townGrid';
 import type { ModelPlacement } from './townLayout';
 import { planTown, roadPlacementFor, yawForDirection } from './townLayout';
@@ -277,10 +277,50 @@ describe('planTown — FP2 greenery decor', () => {
           entry.kind === 'model' &&
           !entry.name.startsWith('road-') &&
           !entry.name.startsWith('greenery-') &&
+          !entry.name.startsWith('driveway-') &&
           !entry.isBuilding,
       )
       .map((entry) => entry.name);
     expect(propNames).toEqual(grid.props.map((prop) => prop.id));
+  });
+});
+
+describe('planTown - FP2-P3 driveway decor', () => {
+  const driveways = plan.placements.filter(
+    (placement): placement is ModelPlacement =>
+      placement.kind === 'model' && placement.name.startsWith('driveway-'),
+  );
+  const Steps = {
+    north: { x: 0, z: -1 },
+    east: { x: 1, z: 0 },
+    south: { x: 0, z: 1 },
+    west: { x: -1, z: 0 },
+  } as const;
+
+  it('mounts one flat driveway slab in front of every house', () => {
+    expect(driveways.map((entry) => entry.name)).toEqual(
+      grid.houses.map((house) => `driveway-${house.id}`),
+    );
+    for (const driveway of driveways) {
+      expect(driveway.url).toBe(PROP_MODELS.driveway);
+      expect(driveway.castsShadow).toBe(false);
+      expect(driveway.isBuilding).toBeUndefined();
+    }
+  });
+
+  it('offsets each slab from its house toward the facing street', () => {
+    for (const house of grid.houses) {
+      const driveway = driveways.find((entry) => entry.name === `driveway-${house.id}`);
+      expect(driveway).toBeDefined();
+      if (!driveway) {
+        continue;
+      }
+      const step = Steps[house.facing];
+      const reach = grid.tileSize * 0.42;
+      expect(driveway.position.x).toBeCloseTo(house.position.x + step.x * reach, 6);
+      expect(driveway.position.z).toBeCloseTo(house.position.z + step.z * reach, 6);
+      expect(driveway.yaw).toBeCloseTo(yawForDirection(house.facing), 6);
+    }
   });
 });
 

@@ -84,6 +84,8 @@ export async function mountTrafficActors(
 
 const CAT_BODY = 0xf29b55;
 const CAT_BELLY = 0xffd18a;
+/** Fidelity Pass 2 Phase 3: deeper tabby tone for the back-stripe patches. */
+const CAT_STRIPE = 0xd97e35;
 const CREATURE_NOSE = 0xe87a7a;
 const RABBIT_BODY = 0xd9c7b0;
 const RABBIT_INNER_EAR = 0xf2a6a6;
@@ -168,6 +170,7 @@ function buildCreature(name: string, parts: readonly CreaturePart[]): Group {
 function createCat(): Group {
   const bodyMaterial = furMaterial(CAT_BODY);
   const bellyMaterial = furMaterial(CAT_BELLY);
+  const stripeMaterial = furMaterial(CAT_STRIPE);
   const noseMaterial = new MeshStandardMaterial({
     color: CREATURE_NOSE,
     roughness: 0.5,
@@ -212,6 +215,31 @@ function createCat(): Group {
       position: [0, 0.148, 0.157],
       scale: [1.3, 0.7, 0.6],
     },
+    // Fidelity Pass 2 Phase 3 tabby detail: three flattened stripe patches
+    // along the back and cream cheek patches framing the nose. Each sits on
+    // (barely proud of) the existing surface, so the fitted box the traffic
+    // tests pin — ears at the top, nose at the front — is unchanged.
+    {
+      name: 'cat-stripe-back',
+      geometry: new SphereGeometry(0.022, 6, 4),
+      material: stripeMaterial,
+      position: [0, 0.158, -0.045],
+      scale: [1.8, 0.45, 0.8],
+    },
+    {
+      name: 'cat-stripe-mid',
+      geometry: new SphereGeometry(0.022, 6, 4),
+      material: stripeMaterial,
+      position: [0, 0.168, 0],
+      scale: [1.8, 0.45, 0.8],
+    },
+    {
+      name: 'cat-stripe-front',
+      geometry: new SphereGeometry(0.022, 6, 4),
+      material: stripeMaterial,
+      position: [0, 0.158, 0.045],
+      scale: [1.8, 0.45, 0.8],
+    },
   ];
 
   for (const side of [-1, 1]) {
@@ -236,6 +264,13 @@ function createCat(): Group {
         geometry: new SphereGeometry(0.009, 4, 3),
         material: eyeMaterial,
         position: [side * 0.025, 0.17, 0.15],
+      },
+      {
+        name: `cat-cheek-${suffix}`,
+        geometry: new SphereGeometry(0.02, 6, 4),
+        material: bellyMaterial,
+        position: [side * 0.038, 0.14, 0.145],
+        scale: [1, 0.7, 0.5],
       },
       {
         name: `cat-foot-${suffix}`,
@@ -309,6 +344,16 @@ function createRabbit(): Group {
         geometry: new SphereGeometry(0.009, 4, 3),
         material: eyeMaterial,
         position: [side * 0.024, 0.19, 0.14],
+      },
+      {
+        // Fidelity Pass 2 Phase 3: soft pink cheek patches (FP2 cat cheeks
+        // in pink), proud of the head surface by millimetres and well
+        // inside the fitted box the traffic tests pin.
+        name: `rabbit-cheek-${suffix}`,
+        geometry: new SphereGeometry(0.018, 6, 4),
+        material: earMaterial,
+        position: [side * 0.036, 0.165, 0.138],
+        scale: [1, 0.7, 0.5],
       },
       {
         name: `rabbit-foot-${suffix}`,

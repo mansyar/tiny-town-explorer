@@ -219,6 +219,27 @@ async function mountModel(
  * texture transforms untouched and only change finish. Clones are registered
  * in `ownedMaterials` for {@link TownMount.dispose}.
  */
+/**
+ * Fidelity Pass 2 Phase 3 street-furniture finishes, keyed by the prop
+ * placement names townLayout mints (`<kind>-<index>`): painted-metal
+ * dumpster, weathered timber pole, satin plastic cone. Everything else
+ * keeps the category roughness with metalness 0.
+ */
+function propFinishFor(
+  placementName: string,
+): { readonly roughness: number; readonly metalness: number } | undefined {
+  if (placementName.startsWith('dumpster-')) {
+    return { roughness: 0.55, metalness: 0.35 };
+  }
+  if (placementName.startsWith('powerPole-')) {
+    return { roughness: 0.95, metalness: 0 };
+  }
+  if (placementName.startsWith('cone-')) {
+    return { roughness: 0.65, metalness: 0 };
+  }
+  return undefined;
+}
+
 function enrichModelMaterials(
   object: Object3D,
   placement: ModelPlacement,
@@ -227,6 +248,9 @@ function enrichModelMaterials(
   const isRoad = placement.name.startsWith('road-');
   const isParked = placement.name.startsWith('parked');
   const roughness = isRoad ? 0.94 : isParked ? 0.62 : placement.isBuilding ? 0.8 : 0.85;
+  const propFinish = propFinishFor(placement.name);
+  const finishRoughness = propFinish?.roughness ?? roughness;
+  const finishMetalness = propFinish?.metalness ?? 0;
   const unit = hashString(placement.name) / 4294967296;
   const tint = isRoad
     ? 0.94 + 0.1 * unit
@@ -242,8 +266,8 @@ function enrichModelMaterials(
     let enriched: Material;
     if (source instanceof MeshStandardMaterial) {
       const standard = source.clone();
-      standard.roughness = roughness;
-      standard.metalness = 0;
+      standard.roughness = finishRoughness;
+      standard.metalness = finishMetalness;
       enriched = standard;
     } else if (source instanceof MeshLambertMaterial) {
       enriched = new MeshStandardMaterial({
@@ -251,8 +275,8 @@ function enrichModelMaterials(
         map: source.map,
         emissive: source.emissive.clone(),
         emissiveIntensity: source.emissiveIntensity,
-        roughness,
-        metalness: 0,
+        roughness: finishRoughness,
+        metalness: finishMetalness,
       });
       enriched.name = source.name;
       enriched.side = source.side;

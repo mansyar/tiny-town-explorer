@@ -285,6 +285,27 @@ export function planTown(grid: TownGrid): TownPlan {
     });
   });
 
+  // Fidelity Pass 2 Phase 3: a flat driveway slab in front of every house,
+  // from its front wall toward the street. Layout decor only — like the FP2
+  // greenery it derives from the house the map already authored, publishes
+  // no footprint, and never touches houses/props, so collision, footprints,
+  // and routing are unchanged. A driver simply rolls over the 1 cm slab.
+  grid.houses.forEach((house) => {
+    const step = DIRECTION_STEPS[house.facing];
+    const reach = grid.tileSize * 0.42;
+    placements.push({
+      kind: 'model',
+      name: `driveway-${house.id}`,
+      url: PROP_MODELS.driveway,
+      position: {
+        x: house.position.x + step.x * reach,
+        z: house.position.z + step.y * reach,
+      },
+      yaw: yawForDirection(house.facing),
+      castsShadow: false,
+    });
+  });
+
   grid.props.forEach((prop, index) => {
     const parked = isParkedCarKind(prop.kind);
     placements.push({

@@ -56,19 +56,19 @@
 - **Covers:** FR-3, FR-4, AC-3, AC-4
 - **Touches:** `src/game/town/townRenderer.ts`, `src/game/town/townLayout.ts`, `src/game/vehicle/vehicleActor.ts`, `src/game/vehicle/vehicleActor.test.ts`, `src/game/traffic/trafficActors.ts`, `src/game/traffic/trafficActors.test.ts`, `src/game/town/pondDucks.ts`, `src/game/assets/modelRegistry.ts`, `src/game/assets/modelLibrary.ts`, `src/assets/kits/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Buildings and shop detail assets** — covers: FR-3
-  - [ ] **P3.T1.1: Adopt/measure building and corner-shop detail assets (provenance recorded)**
-  - [ ] **P3.T1.2: Confirm footprints and placement contracts unchanged**
-- [ ] **P3.T2: Street props and furniture detail** — covers: FR-3
-  - [ ] **P3.T2.1: Adopt/measure prop assets within existing placement contracts**
-- [ ] **P3.T3: Vehicle and actor detail assets** — covers: FR-4
-  - [ ] **P3.T3.1: Adopt/measure hero-fleet, civilian-car, and creature detail/variant assets**
-  - [ ] **P3.T3.2: Confirm morph/swap fit, facing, seating, and grounding unchanged**
-- [ ] **P3.T4: Verify built-environment views** — covers: FR-3, FR-4
-  - [ ] **P3.T4.1: Capture before/after contact sheets (shop, street detail, vehicle close-up, creatures) + metrics**
-  - [ ] **P3.T4.2: Run vehicle/traffic/creature suites with no behavior diffs**
+- [x] **P3.T1: Buildings and shop detail assets** — covers: FR-3
+  - [x] **P3.T1.1: Adopt/measure building and corner-shop detail assets (provenance recorded)**
+  - [x] **P3.T1.2: Confirm footprints and placement contracts unchanged**
+- [x] **P3.T2: Street props and furniture detail** — covers: FR-3
+  - [x] **P3.T2.1: Adopt/measure prop assets within existing placement contracts**
+- [x] **P3.T3: Vehicle and actor detail assets** — covers: FR-4
+  - [x] **P3.T3.1: Adopt/measure hero-fleet, civilian-car, and creature detail/variant assets**
+  - [x] **P3.T3.2: Confirm morph/swap fit, facing, seating, and grounding unchanged**
+- [x] **P3.T4: Verify built-environment views** — covers: FR-3, FR-4
+  - [x] **P3.T4.1: Capture before/after contact sheets (shop, street detail, vehicle close-up, creatures) + metrics**
+  - [x] **P3.T4.2: Run vehicle/traffic/creature suites with no behavior diffs**
 
 ## Phase 4: FX Polish & Owner-Look Packet
 

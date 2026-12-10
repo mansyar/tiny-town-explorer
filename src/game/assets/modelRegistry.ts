@@ -22,6 +22,7 @@ import buildingTypeH from '../../assets/kits/city-kit-suburban/building-type-h.g
 import buildingTypeQ from '../../assets/kits/city-kit-suburban/building-type-q.glb?url';
 import buildingTypeR from '../../assets/kits/city-kit-suburban/building-type-r.glb?url';
 import cornerShop from '../../assets/kits/city-kit-suburban/corner-shop.glb?url';
+import drivewayLong from '../../assets/kits/city-kit-suburban/driveway-long.glb?url';
 import planter from '../../assets/kits/city-kit-suburban/planter.glb?url';
 import treeLarge from '../../assets/kits/city-kit-suburban/tree-large.glb?url';
 import treeSmall from '../../assets/kits/city-kit-suburban/tree-small.glb?url';
@@ -96,6 +97,9 @@ export const PROP_MODELS = {
   dumpster,
   powerPole: electricityPole,
   tree: treeLarge,
+  // Fidelity Pass 2 Phase 3: flat suburban driveway slab, mounted by
+  // townLayout in front of every house (layout decor, no footprint).
+  driveway: drivewayLong,
 } as const;
 
 /**
@@ -196,6 +200,65 @@ export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {
     'Adopted FP2-P2: 114 tris, 0.56x0.83x0.56 m at native kit scale (pnpm assets:measure).',
   'planter.glb':
     'Adopted FP2-P2: 204 tris, 0.40x0.18x0.30 m at native kit scale (pnpm assets:measure).',
+  // Fidelity Pass 2 Phase 3: measured extents for the built-environment set
+  // (pnpm assets:measure over src/assets/kits). Buildings fit their lot cap
+  // (HOUSE_LOT_FIT) and parked cars their kerb cap, so these are the native
+  // sizes the fitted caps scale from; props and fleet mount at native scale
+  // through their placement contracts.
+  'building-type-a.glb':
+    'Measured FP2-P3: 1174 tris, 1.30x0.83x1.03 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-b.glb':
+    'Measured FP2-P3: 1748 tris, 1.83x1.14x1.14 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-c.glb':
+    'Measured FP2-P3: 1196 tris, 1.29x1.03x1.03 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-d.glb':
+    'Measured FP2-P3: 1757 tris, 1.76x1.24x1.03 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-f.glb':
+    'Measured FP2-P3: 1616 tris, 1.43x1.14x1.41 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-h.glb':
+    'Measured FP2-P3: 770 tris, 1.30x0.74x0.92 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-q.glb':
+    'Measured FP2-P3: 1140 tris, 1.24x0.92x0.89 m native; lot-fitted (pnpm assets:measure).',
+  'building-type-r.glb':
+    'Measured FP2-P3: 1030 tris, 1.03x1.14x1.02 m native; lot-fitted (pnpm assets:measure).',
+  'corner-shop.glb':
+    'Measured FP2-P3 (authored): 220 tris, 1.56x0.90x1.38 m native; lot-fitted (pnpm assets:measure).',
+  'driveway-long.glb':
+    'Adopted FP2-P3: 12 tris, 0.36x0.01x0.40 m flat slab at native scale (pnpm assets:measure).',
+  'dumpster.glb':
+    'Measured FP2-P3: 234 tris, 0.28x0.21x0.37 m at native kit scale (pnpm assets:measure).',
+  'electricity-pole.glb':
+    'Measured FP2-P3: 416 tris, 0.58x0.52x0.21 m at native kit scale (pnpm assets:measure).',
+  'item-cone.glb':
+    'Measured FP2-P3: 66 tris, 0.24x0.25x0.24 m at native kit scale (pnpm assets:measure).',
+  'road-bend-square.glb':
+    'Measured FP2-P3: 60 tris, 1.00x0.02x1.00 m tile-native (pnpm assets:measure).',
+  'road-crossroad.glb':
+    'Measured FP2-P3: 116 tris, 1.00x0.02x1.00 m tile-native (pnpm assets:measure).',
+  'road-end.glb':
+    'Measured FP2-P3: 42 tris, 1.00x0.02x1.00 m tile-native (pnpm assets:measure).',
+  'road-intersection.glb':
+    'Measured FP2-P3: 84 tris, 1.00x0.02x1.00 m tile-native (pnpm assets:measure).',
+  'road-straight.glb':
+    'Measured FP2-P3: 44 tris, 1.00x0.02x1.00 m tile-native (pnpm assets:measure).',
+  'firetruck.glb':
+    'Measured FP2-P3: 2767 tris, 1.50x1.70x3.40 m at native kit scale (pnpm assets:measure).',
+  'garbage-truck.glb':
+    'Measured FP2-P3: 3124 tris, 1.60x1.60x3.45 m at native kit scale (pnpm assets:measure).',
+  'ice-cream-truck.glb':
+    'Measured FP2-P3 (authored): 582 tris, 1.84x2.78x3.44 m at native kit scale (pnpm assets:measure).',
+  'police.glb':
+    'Measured FP2-P3: 2304 tris, 1.50x1.30x3.10 m at native kit scale (pnpm assets:measure).',
+  'vehicle-truck.glb':
+    'Measured FP2-P3: 1090 tris, 0.52x0.52x0.86 m at native kit scale (pnpm assets:measure).',
+  'sedan.glb':
+    'Measured FP2-P3: 2032 tris, 1.50x1.30x2.55 m at native kit scale (pnpm assets:measure).',
+  'hatchback-sports.glb':
+    'Measured FP2-P3: 2088 tris, 1.30x1.10x2.85 m at native kit scale (pnpm assets:measure).',
+  'van.glb':
+    'Measured FP2-P3: 2082 tris, 1.50x1.35x2.75 m at native kit scale (pnpm assets:measure).',
+  'suv.glb':
+    'Measured FP2-P3: 2474 tris, 1.50x1.30x2.70 m at native kit scale (pnpm assets:measure).',
 };
 
 /** The authored (non-Kenney) models: deterministic Blender recipes, project-owned. */

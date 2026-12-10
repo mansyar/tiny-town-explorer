@@ -588,6 +588,22 @@ describe('mountTown', () => {
     expect(building).toBeInstanceOf(MeshStandardMaterial);
     expect((building as unknown as MeshStandardMaterial).roughness).toBeCloseTo(0.8);
 
+    // Fidelity Pass 2 Phase 3 street-furniture finishes: the dumpster reads
+    // as painted metal and the cones as satin plastic, whatever the shared
+    // template material was.
+    const byPrefix = (prefix: string) =>
+      town.group.children.find((child) => child.name.startsWith(prefix));
+    const dumpster = firstMeshMaterial(byPrefix('dumpster-')) as unknown as
+      | MeshStandardMaterial
+      | undefined;
+    expect(dumpster?.roughness).toBeCloseTo(0.55);
+    expect(dumpster?.metalness).toBeCloseTo(0.35);
+    const cone = firstMeshMaterial(byPrefix('cone-')) as unknown as
+      | MeshStandardMaterial
+      | undefined;
+    expect(cone?.roughness).toBeCloseTo(0.65);
+    expect(cone?.metalness).toBeCloseTo(0);
+
     // The shared template keeps its own material and colour: enrichment is a
     // per-instance clone, so the library's cache never drifts between mounts.
     expect(templateMaterial).toBeInstanceOf(MeshLambertMaterial);
