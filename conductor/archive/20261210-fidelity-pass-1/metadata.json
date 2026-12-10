@@ -2,11 +2,11 @@
   "id": "20261210-fidelity-pass-1",
   "title": "Fidelity Pass 1",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-10T15:50:08+11:00",
-  "updated_at": "2026-12-10T15:52:11+11:00",
+  "updated_at": "2026-12-10T17:40:50+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261210-fidelity-pass-1",
@@ -14,18 +14,18 @@
   "base_sha": "ea77c9cfc2d4474b676f6aa25bd831494043b73c",
   "progress": {
     "phases_total": 4,
-    "phases_verified": 0,
+    "phases_verified": 4,
     "tasks_total": 11,
-    "tasks_done": 0
+    "tasks_done": 11
   },
-  "last_checkpoint": null,
-  "review_verdict": null,
-  "review_rounds": 0,
-  "doc_sync": "pending",
-  "pr_url": null,
+  "last_checkpoint": "7c5855c6b0095f808419a17ccec157aa7fc532e9",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/tiny-town-explorer/pull/15",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-10T17:40:50+11:00",
+  "archive_path": "conductor/archive/20261210-fidelity-pass-1"
 }
