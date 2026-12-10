@@ -63,13 +63,13 @@
 - **Covers:** FR-4, NFR-4
 - **Touches:** `src/game/game.ts`, `src/game/input/inputRouting.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Extract input routing** — covers: FR-4
-  - [ ] **P4.T1.1:** Move tap-router hookup, intent-ownership edge, session tap state, and demo-tap plumbing
-  - [ ] **P4.T1.2:** Single source of truth for session state (explicit state object where the closure shared it)
-- [ ] **P4.T2: Rewire coordinator** — covers: FR-4
-  - [ ] **P4.T2.1:** Replace the closure blocks with seam calls; delete moved code
+- [x] **P4.T1: Extract input routing** — covers: FR-4
+  - [x] **P4.T1.1:** Move tap-router hookup, intent-ownership edge, session tap state, and demo-tap plumbing
+  - [x] **P4.T1.2:** Single source of truth for session state (explicit state object where the closure shared it)
+- [x] **P4.T2: Rewire coordinator** — covers: FR-4
+  - [x] **P4.T2.1:** Replace the closure blocks with seam calls; delete moved code
 
 ## Phase 5: Town Mounting Seam
 
