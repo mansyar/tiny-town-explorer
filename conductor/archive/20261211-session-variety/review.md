@@ -3,9 +3,9 @@
 - **Track:** `20261211-session-variety`
 - **Type:** `feature`
 - **Branch:** `feat/20261211-session-variety`
-- **Range:** `580f93073675dd2a4f914330f902ac5793b08e27..9b438b4`
+- **Range:** `580f93073675dd2a4f914330f902ac5793b08e27..0bf15b4`
 - **Date:** `2026-12-11`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS`
 
 ## Summary
 
@@ -128,10 +128,10 @@ Phase 4).
 
 ## Doc sync
 
-`pending` — assessed after the round-1 fixes at archive time.
+`none` — assessed post-review at archive time: no product or tech doc contradicts the shipped behavior (docs describe seeded wanderers/parked cars generically; nothing states authored-kind collision), and the round-1 fix is internal behavior alignment, so no doc edits were needed.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 1 | 2 (pending delta re-review) |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 1 | 2 — fixed in `0bf15b4`; delta re-review PASS, final verdict PASS |
