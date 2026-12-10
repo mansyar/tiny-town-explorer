@@ -99,8 +99,6 @@ export interface GameHud {
 
 /**
  * The slice of the scene the controller calls: mounting and unmounting only.
- * `remove` lands with `swapVehicle` in Phase 3; until then the set stays
- * closed at these two members.
  */
 export interface GameScene {
   /** Mount a node on the stage. */
@@ -110,9 +108,8 @@ export interface GameScene {
 }
 
 /**
- * The slice of the camera rig the controller calls. Phase 2 only needs the
- * facing for the sun effect; `setTarget`/`followSun` arrive with the vehicle
- * frame in Phase 4.
+ * The slice of the camera rig the controller calls: the facing the sun effect
+ * reads, and the per-frame target/sun follows the vehicle frame calls.
  */
 export interface GameCamera {
   /** The live camera the sun effect reads for its facing. */
@@ -150,8 +147,7 @@ export interface GameDeps {
 /**
  * The world the controller owns (FR3). Synchronous members are built by
  * `createGame` before it returns; the mount slots (`town`, `traffic`,
- * `motor`, `actor`, …) land once {@link Game.ready} resolves. Phase 4 drops
- * this handle and closes the API to `{ advance, tapAt, honk, noteActivity }`.
+ * `motor`, `actor`, …) land once {@link Game.ready} resolves.
  */
 export interface GameWorld {
   /** The town data every placement and route is measured against. */
@@ -234,8 +230,7 @@ export interface Game {
   setHelperEnabled(enabled: boolean): void;
   /**
    * The registry pass for one frame: it records the car's position and gives
-   * every mission its turn in registration order. Phase 4 folds this into
-   * `advance` together with the pacers and the helper hand.
+   * every mission its turn in registration order.
    */
   missionsTick(deltaSeconds: number, carPosition: Vec2): void;
   /** Lets the shared calm gap decide whose turn it is, one spawn per frame. */
@@ -350,8 +345,6 @@ export function createGame(deps: GameDeps): Game {
     onSirenCast: () => missionWiring.onSirenCast(),
   });
 
-  // The car and its motor arrive only once the town has been measured, because
-  // the hitboxes *are* the mounted art. Until then the loop just holds the sky.
   // The async measured-window mount — library, town, fleet warm, pond,
   // wanderers, hitboxes, motor, boot car — lives behind the town mounting
   // seam, which owns every mount slot as the one copy; `world` mirrors the
@@ -361,21 +354,12 @@ export function createGame(deps: GameDeps): Game {
   const townMounting = createTownMounting({ grid, spawn, scene, fleet });
 
   let abilityBusy = false;
-  // The tap router is wired the moment the motor exists, which is the same edge
-  // `main.ts` used to build it on; `ready` waits for the car model as well.
-  // The `driven` promise (resolve at the motor, reject if the mount dies
-  // before the car exists) is owned by the town mounting seam above.
-  // The mission-round state the wiring's rules close over (the fire's burst
-  // total, whether the ability and serve affordances are showing, and the park
-  // and puppy rounds in flight) lives with the mission wiring; `world` mirrors
-  // it through accessors below. The tap session state (intent ownership and
-  // the hand's owed demo tap) lives with the input routing seam built below.
-  // Vehicle requests are serialized separately so an actor load can finish,
-  // commit, and only then let the next request start.
-  // Serialized actor replacement lives behind this seam: the queue, its
-  // generations, and the pending selection answer are owned there, while the
-  // load and the commit stay here because they read and write the live
-  // actor, the world mirror, the scene, and the fleet activation.
+  // Session state lives with its seam: mission-round state in the mission
+  // wiring below, tap intent/demo state in the input routing built after it.
+  // Serialized actor replacement lives behind the vehicle-requests seam: the
+  // queue, its generations, and the pending selection answer are owned there,
+  // while load/commit stay here because they read and write the live actor,
+  // the world mirror, the scene, and the fleet activation.
   const vehicleRequests = createVehicleRequests({
     load: (id) => loadVehicleActor(id),
     commit: (next, id, mode) => commitVehicleActor(next, id, mode),
@@ -756,16 +740,6 @@ export function createGame(deps: GameDeps): Game {
     missionWiring.rotation.callNow();
   }
 
-  /** The car's live position, for the input router at the edge. */
-  function carAt(): Vec2 {
-    return carPosition();
-  }
-
-  /** Which vehicle is driving, for the HUD's opening state. */
-  function activeVehicle(): VehicleId {
-    return fleet.activeId();
-  }
-
   const ready = townMounting.mount();
   // The seam hands a pre-car mount failure to `driven` as well as rejecting
   // `ready` — the edge is waiting there.
@@ -782,8 +756,8 @@ export function createGame(deps: GameDeps): Game {
     selectVehicle,
     callErrandNow,
     pressAbility: missionWiring.pressAbility,
-    carPosition: carAt,
-    activeVehicle,
+    carPosition,
+    activeVehicle: () => fleet.activeId(),
     setHelperEnabled: inputRouting.setHelperEnabled,
     // The rule handles below are the contract suite's surface, not the edge's:
     // `main.ts` reaches the game through the entries above and nothing else.
