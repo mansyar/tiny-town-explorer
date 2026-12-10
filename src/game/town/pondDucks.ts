@@ -10,6 +10,7 @@
 
 import type { Object3D } from 'three';
 import { ConeGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
+import { normalizeSessionSeed } from './sessionSeed';
 import type { TownGrid } from './townGrid';
 
 /** Body yellow — the kit family's warm yellow swatch. */
@@ -24,6 +25,33 @@ const DUCK_SPOTS: readonly { readonly x: number; readonly y: number }[] = [
   { x: -0.24, y: -0.2 },
   { x: 0.02, y: 0.3 },
 ];
+
+/**
+ * The seeded edge band (FR-5), in tile-local units from the pond tile's
+ * centre. The authored spots sit at radius ~0.30 (0.301–0.313 measured), so
+ * a seeded spot is drawn at radius 0.22–0.38: never the centre, always
+ * comparable to an authored spot. Any point in that band has |x| and |y|
+ * below 0.38, so the spot itself stays on the pond tile (|x|, |y| < 0.5)
+ * for every seed — validity-equivalent to the authored spots, which is the
+ * only placement rule the flock has (scenery: no collision, no tap).
+ */
+const DUCK_EDGE_RADIUS_MIN = 0.22;
+const DUCK_EDGE_RADIUS_MAX = 0.38;
+
+/**
+ * One mulberry32 draw stream, the same generator `trafficSystem` and
+ * `townLayout` seed their surfaces with, so every seeded surface in the
+ * game rolls the same way.
+ */
+function mulberry32(seed: number): () => number {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export interface PondDucks {
   readonly group: Object3D;
@@ -102,8 +130,16 @@ function createDuck(): Object3D {
 /**
  * The flock on the town's pond green: three ducks at the water's edge with
  * deterministic poses. An empty group on a town without a pond tile.
+ *
+ * An optional `seed` (FR-5, normalized, hostile values included) varies
+ * each duck's start in duck order from one mulberry32 stream — angle,
+ * radius within {@link DUCK_EDGE_RADIUS_MIN}–{@link DUCK_EDGE_RADIUS_MAX},
+ * then facing — so boot varies the flock per session while an explicit
+ * seed replays it exactly. Without a seed the authored spots and facings
+ * are kept byte-identical, for existing callers and tests. Duck count,
+ * construction and the waddle update are the same either way.
  */
-export function createPondDucks(grid: TownGrid): PondDucks {
+export function createPondDucks(grid: TownGrid, seed?: number): PondDucks {
   const group = new Group();
   group.name = 'pond-ducks';
 
@@ -122,14 +158,28 @@ export function createPondDucks(grid: TownGrid): PondDucks {
   const ducks: { readonly duck: Object3D; readonly facing: number }[] = [];
   if (pond !== undefined) {
     const centre = grid.tileToWorld(pond);
+    // The seeded stream is consumed in duck order (angle, radius, facing
+    // per duck), so one seed replays the whole flock exactly.
+    const random =
+      seed === undefined ? undefined : mulberry32(normalizeSessionSeed(seed));
     DUCK_SPOTS.forEach((spot, index) => {
       const duck = createDuck();
+      let spotX = spot.x;
+      let spotY = spot.y;
+      let facing = -0.5 + index * 1.1;
+      if (random !== undefined) {
+        const angle = random() * Math.PI * 2;
+        const radius =
+          DUCK_EDGE_RADIUS_MIN + random() * (DUCK_EDGE_RADIUS_MAX - DUCK_EDGE_RADIUS_MIN);
+        spotX = Math.cos(angle) * radius;
+        spotY = Math.sin(angle) * radius;
+        facing = random() * Math.PI * 2;
+      }
       duck.position.set(
-        centre.x + spot.x * grid.tileSize,
+        centre.x + spotX * grid.tileSize,
         0,
-        centre.z + spot.y * grid.tileSize,
+        centre.z + spotY * grid.tileSize,
       );
-      const facing = -0.5 + index * 1.1;
       duck.rotation.y = facing;
       group.add(duck);
       ducks.push({ duck, facing });

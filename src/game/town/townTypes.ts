@@ -346,6 +346,20 @@ export interface HouseFootprint {
   readonly halfZ: number;
 }
 
+/**
+ * World-space half extents of a parked car, along the town axes.
+ *
+ * Published per plan (`parkedFootprintsForPlan` in `townLayout`) keyed by prop
+ * id, so the box collision sweeps follows the kind the session plan actually
+ * mounted at that spot — a seeded kind's art and hitbox agree for every seed,
+ * while the grid's own authored-kind footprint stays the seed-independent
+ * fallback for callers with no plan (FR-3, FR-6).
+ */
+export interface ParkedFootprint {
+  readonly halfX: number;
+  readonly halfZ: number;
+}
+
 /** The City Kit (Suburban) house models plus the authored corner shop (FR3). */
 export type BuildingKind =
   | 'type-a'

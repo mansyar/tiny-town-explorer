@@ -14,7 +14,9 @@ import { createVehicleMotor } from '../vehicle/vehicleMotor';
 import { VEHICLE_IDS, type VehicleId, type VehicleSpec } from '../vehicle/vehicleSystem';
 import type { PondDucks } from './pondDucks';
 import { createPondDucks } from './pondDucks';
+import { createSessionSeed, deriveSubSeed, normalizeSessionSeed } from './sessionSeed';
 import type { TownGrid } from './townGrid';
+import { parkedFootprintsForPlan, planTown } from './townLayout';
 import type { TownMount } from './townRenderer';
 import { mountTown } from './townRenderer';
 import type { Vec2 } from './townTypes';
@@ -47,6 +49,21 @@ export interface TownMountSlots {
 }
 
 /**
+ * Stable salt for the wanderer surface's sub-seed derivation (FR-1): one
+ * salt per surface, so each surface derives independently from the single
+ * session seed.
+ */
+const WANDERER_SUB_SEED_SALT = 1;
+
+/**
+ * Stable salt for the pond-duck surface's sub-seed derivation (FR-1, FR-5):
+ * the next free salt after the wanderers (1, here), the parked cars (2) and
+ * the dressing (3, both in `townLayout`), so the flock derives independently
+ * of every other surface.
+ */
+export const DUCK_SUB_SEED_SALT = 4;
+
+/**
  * Everything town mounting needs that it does not build itself: the town
  * grid and spawn, the scene slice the base group and the boot car attach
  * to, and the fleet slice that names the boot vehicle and what the warm
@@ -57,6 +74,12 @@ export interface TownMountSlots {
 export interface TownMountingDeps {
   readonly grid: TownGrid;
   readonly spawn: Vec2;
+  /**
+   * The session seed town mounting derives its per-surface arrangements
+   * from. Absent at boot, one is generated for this mounting; supplied
+   * (tests, dev probes), it is normalized and replays exactly.
+   */
+  readonly sessionSeed?: number;
   readonly scene: {
     add(object: unknown): void;
   };
@@ -95,6 +118,13 @@ export interface TownMounting {
  */
 export function createTownMounting(deps: TownMountingDeps): TownMounting {
   const { grid, spawn } = deps;
+  // One session seed per mounting: the explicit one normalized when supplied,
+  // otherwise generated at boot — the single source later surfaces derive
+  // their own sub-seeds from (FR-1).
+  const sessionSeed =
+    deps.sessionSeed !== undefined
+      ? normalizeSessionSeed(deps.sessionSeed)
+      : createSessionSeed();
 
   const slots: TownMountSlots = {
     library: undefined,
@@ -149,7 +179,13 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
       admissionCheck: (url) => validateAssetAdmission([url])[0]?.reason,
     });
     const library: ModelLibrary = slots.library;
-    const town = await mountTown(grid, library, undefined, {
+    // The seeded plan: `planTown` derives its own parked-car (salt 2) and
+    // dressing (salt 3) sub-seeds from the one session seed, so the town
+    // `mountTown` builds varies per boot while an explicit session seed
+    // still replays it exactly (FR-1, FR-3, FR-4). The plan is retained so
+    // collision can publish each parked car's mounted-kind hitbox below.
+    const plan = planTown(grid, sessionSeed);
+    const town = await mountTown(grid, library, plan, {
       // Add the synchronous base as soon as the renderer has it. The later
       // shadows, ducks, traffic actors, and car still join the same group.
       onBaseReady: (group) => deps.scene.add(group),
@@ -162,7 +198,10 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // The pond's ducks waddle at the water's edge — scenery in the town's
     // own graph — and the watcher arms the splash the car raises.
     slots.pondWatcher = createPondWatcher(grid);
-    const ducks = createPondDucks(grid);
+    // The duck surface's own sub-seed, derived from the one session seed:
+    // generated per boot, yet an explicit session seed still replays this
+    // flock exactly, launch after launch (FR-1, FR-5).
+    const ducks = createPondDucks(grid, deriveSubSeed(sessionSeed, DUCK_SUB_SEED_SALT));
     slots.pondDucks = ducks;
     town.group.add(ducks.group);
 
@@ -172,8 +211,10 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // knows nothing of the camera, the engine note or the taps.
     const wanderers = createTrafficSystem({
       grid,
-      // A fixed seed, so the town's wander replays exactly, launch after launch.
-      seed: 20260923,
+      // The wanderer surface's own sub-seed, derived from the one session
+      // seed: generated per boot, yet an explicit session seed still
+      // replays this wander exactly, launch after launch (FR-1, FR-2).
+      seed: deriveSubSeed(sessionSeed, WANDERER_SUB_SEED_SALT),
     });
     slots.traffic = wanderers;
     const actors = await mountTrafficActors(library, wanderers.poses());
@@ -184,9 +225,15 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
     // The town group was added from the base-ready seam above.
 
     // Hitboxes come from the same measured models the town just mounted, so the
-    // car cannot disagree with the art about where a wall is. The wanderers are
-    // the one live feed: crashable like a cone, re-read every sweep.
-    const statics = collectObstacles(grid, town.houseFootprints);
+    // car cannot disagree with the art about where a wall is: measured house
+    // footprints, and each parked car's mounted-kind box from the seeded plan
+    // (FR-3). The wanderers are the one live feed: crashable like a cone,
+    // re-read every sweep.
+    const statics = collectObstacles(
+      grid,
+      town.houseFootprints,
+      parkedFootprintsForPlan(grid, plan),
+    );
     const vehicle = createVehicleMotor({
       obstacles: statics,
       dynamicObstacles: () => slots.traffic?.footprints() ?? [],

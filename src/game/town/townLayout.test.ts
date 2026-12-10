@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { PROP_MODELS, ROAD_MODELS } from '../assets/modelRegistry';
+import {
+  NATURE_MODELS,
+  PARKED_CAR_MODELS,
+  PROP_MODELS,
+  ROAD_MODELS,
+} from '../assets/modelRegistry';
 import { createTownGrid } from './townGrid';
-import type { ModelPlacement } from './townLayout';
+import type { ModelPlacement, TownPlan } from './townLayout';
 import { planTown, roadPlacementFor, yawForDirection } from './townLayout';
 import { TOWN_MAP } from './townMap';
 import {
   HOUSE_LOT_FIT,
   isParkedCarKind,
   PARKED_CAR_FIT,
+  PARKED_CAR_KINDS,
   PARKED_CAR_SEAT_HEIGHT,
   type RoadConnections,
 } from './townTypes';
@@ -335,6 +341,257 @@ describe('planTown — FP2 greenery decor', () => {
       )
       .map((entry) => entry.name);
     expect(propNames).toEqual(grid.props.map((prop) => prop.id));
+  });
+});
+
+describe('planTown — session variety (seeded dressing)', () => {
+  // Seeds 0..99 include the required 0 and 1; hostile values ride along in
+  // the invariant sweeps because `normalizeSessionSeed` must tame them all.
+  const seeds = [...Array.from({ length: 100 }, (_, seed) => seed), -1, 1.9, 4294967296];
+  const modelByUrl = new Map(
+    Object.entries(NATURE_MODELS).map(([model, url]) => [url, model]),
+  );
+  const kindByUrl = new Map(
+    PARKED_CAR_KINDS.map((kind) => [PARKED_CAR_MODELS[kind], kind] as const),
+  );
+  const greeneryOf = (candidate: TownPlan): ModelPlacement[] =>
+    candidate.placements.filter(
+      (placement): placement is ModelPlacement =>
+        placement.kind === 'model' && placement.name.startsWith('greenery-'),
+    );
+  const authored = greeneryOf(plan);
+  // Measured native half-extents, as in the FP2 clearance test above, plus
+  // treeLarge — the same footprint as treeSmall, its authored stand-in.
+  const halfExtents: Readonly<Record<string, readonly [number, number]>> = {
+    planter: [0.2, 0.15],
+    pine: [0.28, 0.28],
+    treeSmall: [0.105, 0.12],
+    treeLarge: [0.105, 0.12],
+  };
+  const worldOf = (spec: {
+    readonly tile: { readonly x: number; readonly y: number };
+    readonly offset: { readonly x: number; readonly y: number };
+  }) => {
+    const centre = grid.tileToWorld(spec.tile);
+    return {
+      x: centre.x + spec.offset.x * grid.tileSize,
+      z: centre.z + spec.offset.y * grid.tileSize,
+    };
+  };
+  const obstacles = [
+    ...grid.parkSlots.flatMap((spec) =>
+      spec.slots.map((offset) => ({
+        name: `slot-${spec.tile.x}-${spec.tile.y}`,
+        at: worldOf({ tile: spec.tile, offset }),
+        half: [0.2, 0.2] as const,
+      })),
+    ),
+    ...grid.hidingSpots.map((spot) => ({
+      name: spot.id,
+      at: worldOf(spot),
+      half: [0.18, 0.18] as const,
+    })),
+  ];
+
+  it('without a seed keeps the authored greenery models and yaws', () => {
+    const authoredModels = [
+      'planter',
+      'planter',
+      'pine',
+      'pine',
+      'treeSmall',
+      'treeSmall',
+      'pine',
+      'treeSmall',
+      'treeSmall',
+      'pine',
+      'treeSmall',
+    ] as const;
+    expect(authored.map((placement) => placement.name)).toEqual(
+      authoredModels.map((model, index) => `greenery-${model}-${index}`),
+    );
+    authored.forEach((placement, index) => {
+      const model = authoredModels[index] ?? 'pine';
+      expect(placement.url, placement.name).toBe(NATURE_MODELS[model]);
+      expect(placement.yaw, placement.name).toBeCloseTo((index % 4) * (Math.PI / 2), 6);
+    });
+  });
+
+  it('without a seed keeps the authored parked-car kinds', () => {
+    for (const prop of grid.props.filter((candidate) =>
+      isParkedCarKind(candidate.kind),
+    )) {
+      expect(kindByUrl.get(models(prop.id)?.url ?? ''), prop.id).toBe(prop.kind);
+    }
+  });
+
+  it('keeps every authored slot, tile gate and offset for every seed', () => {
+    for (const seed of seeds) {
+      const seeded = greeneryOf(planTown(grid, seed));
+      expect(seeded, `seed ${seed} greenery count`).toHaveLength(authored.length);
+      seeded.forEach((placement, index) => {
+        const original = authored[index];
+        expect(original, `seed ${seed} slot ${index}`).toBeDefined();
+        // The name is the authored slot's identity; the model may differ.
+        expect(placement.name, `seed ${seed}`).toBe(original?.name);
+        expect(placement.position, placement.name).toEqual(original?.position);
+        expect(placement.castsShadow, placement.name).toBe(true);
+        expect(modelByUrl.has(placement.url), `${placement.name} url`).toBe(true);
+        const tile = {
+          x: Math.round(placement.position.x / grid.tileSize + (grid.size - 1) / 2),
+          y: Math.round(placement.position.z / grid.tileSize + (grid.size - 1) / 2),
+        };
+        const kind = grid.tileAt(tile);
+        expect(kind === 'park' || kind === 'pond', `${placement.name} on ${kind}`).toBe(
+          true,
+        );
+      });
+    }
+  });
+
+  /**
+   * Assert one seeded greenery placement swaps in a same-or-smaller model at
+   * a quarter-turn yaw: no larger on either axis than the authored model, so
+   * the slot keeps its authored clearance envelope for every seed.
+   */
+  function expectSameOrSmaller(placement: ModelPlacement) {
+    const authoredModel = placement.name.split('-')[1] ?? '';
+    const chosen = modelByUrl.get(placement.url) ?? '';
+    const authoredHalf = halfExtents[authoredModel];
+    const chosenHalf = halfExtents[chosen];
+    expect(authoredHalf, placement.name).toBeDefined();
+    expect(chosenHalf, `${placement.name} -> ${chosen}`).toBeDefined();
+    // Per-axis (review F-02): a max-axis comparison would let a model larger
+    // on one axis slip through while smaller on the other.
+    const chosenAxes = chosenHalf ?? [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    const authoredAxes = authoredHalf ?? [0, 0];
+    expect(chosenAxes[0], placement.name).toBeLessThanOrEqual(authoredAxes[0] ?? 0);
+    expect(chosenAxes[1], placement.name).toBeLessThanOrEqual(authoredAxes[1] ?? 0);
+    if (authoredModel === 'planter') {
+      expect(chosen, placement.name).not.toBe('pine');
+    }
+    const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2));
+    expect(placement.yaw, placement.name).toBeCloseTo(turns * (Math.PI / 2), 6);
+    expect(turns % 4, placement.name).toBeGreaterThanOrEqual(0);
+    expect(turns, placement.name).toBeLessThanOrEqual(3);
+  }
+
+  it('only swaps in a same-or-smaller model at a quarter-turn yaw, for every seed', () => {
+    for (const seed of seeds) {
+      for (const placement of greeneryOf(planTown(grid, seed))) {
+        expectSameOrSmaller(placement);
+      }
+    }
+  });
+
+  /** Yaw-aware AABB clearance of one seeded placement against every slot. */
+  function expectClear(seed: number, placement: ModelPlacement) {
+    // The seeded model comes from the URL, not the name: the name keeps the
+    // authored slot identity across seeds.
+    const base = halfExtents[modelByUrl.get(placement.url) ?? ''];
+    expect(base, placement.name).toBeDefined();
+    const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2)) % 4;
+    const [hx, hz] =
+      turns % 2 === 0 ? (base as [number, number]) : [base?.[1] ?? 0, base?.[0] ?? 0];
+    for (const obstacle of obstacles) {
+      const overlapX =
+        Math.abs(placement.position.x - obstacle.at.x) < hx + obstacle.half[0];
+      const overlapZ =
+        Math.abs(placement.position.z - obstacle.at.z) < hz + obstacle.half[1];
+      expect(
+        !(overlapX && overlapZ),
+        `seed ${seed}: ${placement.name} overlaps ${obstacle.name}`,
+      ).toBe(true);
+    }
+  }
+
+  it('keeps clear of every park litter slot and hiding spot for every seed (yaw-aware AABBs)', () => {
+    for (const seed of seeds) {
+      for (const placement of greeneryOf(planTown(grid, seed))) {
+        expectClear(seed, placement);
+      }
+    }
+  });
+
+  it('varies the dressing arrangement across seeds', () => {
+    const signatures = new Set(
+      seeds.slice(0, 100).map((seed) =>
+        greeneryOf(planTown(grid, seed))
+          .map((placement) => `${placement.url}@${placement.yaw}`)
+          .join(','),
+      ),
+    );
+    expect(signatures.size).toBeGreaterThan(1);
+  });
+
+  it('reproduces the identical plan for the same seed, 0 and hostile values included', () => {
+    for (const seed of [0, 1, 42, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(planTown(grid, seed), `seed ${seed}`).toEqual(planTown(grid, seed));
+    }
+  });
+
+  it('is stable across seeds outside the seeded surfaces (FR-6 lock)', () => {
+    // Only two surfaces may move with the seed: a parked car's kind (its
+    // model URL — position, yaw, fit and seat stay authored) and a greenery
+    // slot's model and yaw (its name, tile gate and offset stay authored).
+    // Mask exactly those fields and everything else — ground, roads,
+    // houses, driveways, positions, fits, names and counts — must deep-equal
+    // the unseeded plan for every seed.
+    const parkedIds = new Set(
+      grid.props.filter((prop) => isParkedCarKind(prop.kind)).map((prop) => prop.id),
+    );
+    const maskSeededSurfaces = (candidate: TownPlan): TownPlan['placements'] =>
+      candidate.placements.map((placement) => {
+        if (placement.kind !== 'model') {
+          return placement;
+        }
+        if (parkedIds.has(placement.name)) {
+          return { ...placement, url: '<seeded-parked-kind>' };
+        }
+        if (placement.name.startsWith('greenery-')) {
+          return { ...placement, url: '<seeded-greenery>', yaw: 0 };
+        }
+        return placement;
+      });
+    const authoredMasked = maskSeededSurfaces(plan);
+    const sweep = [...seeds, 42, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const seed of sweep) {
+      expect(maskSeededSurfaces(planTown(grid, seed)), `seed ${seed}`).toEqual(
+        authoredMasked,
+      );
+    }
+    // The grid itself never takes a seed: repeated construction from the
+    // authored map yields the identical grid (its data payload deep-equals;
+    // its methods are closures over that payload, so their outputs are
+    // pinned tile by tile below).
+    const first = createTownGrid(TOWN_MAP);
+    const second = createTownGrid(TOWN_MAP);
+    const dataOf = (candidate: ReturnType<typeof createTownGrid>) => ({
+      size: candidate.size,
+      tileSize: candidate.tileSize,
+      tiles: candidate.tiles,
+      houses: candidate.houses,
+      props: candidate.props,
+      parkTiles: candidate.parkTiles,
+      hidingSpots: candidate.hidingSpots,
+      parkSlots: candidate.parkSlots,
+      spawnPoints: candidate.spawnPoints,
+      bounds: candidate.bounds,
+    });
+    expect(dataOf(second)).toEqual(dataOf(first));
+    for (let y = 0; y < first.size; y += 1) {
+      for (let x = 0; x < first.size; x += 1) {
+        const tile = { x, y };
+        expect(second.tileAt(tile), `tile ${x},${y}`).toEqual(first.tileAt(tile));
+        expect(second.tileToWorld(tile), `tile ${x},${y}`).toEqual(
+          first.tileToWorld(tile),
+        );
+        expect(second.roadShape(tile), `tile ${x},${y}`).toEqual(first.roadShape(tile));
+        expect(second.roadConnections(tile), `tile ${x},${y}`).toEqual(
+          first.roadConnections(tile),
+        );
+      }
+    }
   });
 });
 
