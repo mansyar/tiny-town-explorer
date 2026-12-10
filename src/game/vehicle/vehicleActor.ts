@@ -87,25 +87,25 @@ export interface VehicleActor {
 }
 
 /** Candy-paint finish for bodywork: a clear sun highlight over the palette. */
-export const VEHICLE_PAINT_ROUGHNESS = 0.42;
+export const VEHICLE_PAINT_ROUGHNESS = 0.34;
 /** Glossy finish for glazing and lamps. */
-export const VEHICLE_GLASS_ROUGHNESS = 0.16;
+export const VEHICLE_GLASS_ROUGHNESS = 0.12;
 /** Matte finish for tires, so the paint reads against them. */
 export const VEHICLE_TIRE_ROUGHNESS = 0.92;
 /** Painted-metal finish for hubcaps. */
 export const VEHICLE_HUB_ROUGHNESS = 0.45;
 /** Satin finish for grills, bumpers, arms and other detail parts. */
-export const VEHICLE_DETAIL_ROUGHNESS = 0.58;
+export const VEHICLE_DETAIL_ROUGHNESS = 0.5;
 
 type VehicleFinish = 'paint' | 'glass' | 'tire' | 'hub' | 'detail';
 
 const FINISHES: Readonly<
   Record<VehicleFinish, { roughness: number; metalness: number }>
 > = {
-  paint: { roughness: VEHICLE_PAINT_ROUGHNESS, metalness: 0.06 },
+  paint: { roughness: VEHICLE_PAINT_ROUGHNESS, metalness: 0.12 },
   glass: { roughness: VEHICLE_GLASS_ROUGHNESS, metalness: 0.05 },
   tire: { roughness: VEHICLE_TIRE_ROUGHNESS, metalness: 0 },
-  hub: { roughness: VEHICLE_HUB_ROUGHNESS, metalness: 0.18 },
+  hub: { roughness: VEHICLE_HUB_ROUGHNESS, metalness: 0.45 },
   detail: { roughness: VEHICLE_DETAIL_ROUGHNESS, metalness: 0.08 },
 };
 

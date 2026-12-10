@@ -211,15 +211,6 @@ async function mountModel(
 }
 
 /**
- * Gives one mounted instance its own materials: the library shares template
- * materials across every clone, so roughness and tint have to be applied to
- * per-instance clones or the last mount would rewrite all the others.
- * Lambert templates (the stubs, some kit pieces) upgrade to standard material
- * so the roughness actually lands; standard templates keep their maps and
- * texture transforms untouched and only change finish. Clones are registered
- * in `ownedMaterials` for {@link TownMount.dispose}.
- */
-/**
  * Fidelity Pass 2 Phase 3 street-furniture finishes, keyed by the prop
  * placement names townLayout mints (`<kind>-<index>`): painted-metal
  * dumpster, weathered timber pole, satin plastic cone. Everything else
@@ -240,6 +231,15 @@ function propFinishFor(
   return undefined;
 }
 
+/**
+ * Gives one mounted instance its own materials: the library shares template
+ * materials across every clone, so roughness and tint have to be applied to
+ * per-instance clones or the last mount would rewrite all the others.
+ * Lambert templates (the stubs, some kit pieces) upgrade to standard material
+ * so the roughness actually lands; standard templates keep their maps and
+ * texture transforms untouched and only change finish. Clones are registered
+ * in `ownedMaterials` for {@link TownMount.dispose}.
+ */
 function enrichModelMaterials(
   object: Object3D,
   placement: ModelPlacement,

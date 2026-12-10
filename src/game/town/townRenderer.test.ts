@@ -603,6 +603,11 @@ describe('mountTown', () => {
       | undefined;
     expect(cone?.roughness).toBeCloseTo(0.65);
     expect(cone?.metalness).toBeCloseTo(0);
+    const pole = firstMeshMaterial(byPrefix('powerPole-')) as unknown as
+      | MeshStandardMaterial
+      | undefined;
+    expect(pole?.roughness).toBeCloseTo(0.95);
+    expect(pole?.metalness).toBeCloseTo(0);
 
     // The shared template keeps its own material and colour: enrichment is a
     // per-instance clone, so the library's cache never drifts between mounts.

@@ -342,14 +342,15 @@ export function planTown(grid: TownGrid): TownPlan {
   // do NOT touch `grid.props`/`grid.houses`, so collision, footprints and
   // routing contracts are unchanged (P2.T3.1). Offsets keep clear of every
   // authored mission slot and hiding spot (park litter slots at tile-local
-  // +/-0.3, the pond spot at (0, 0.4), the shop lot, and pickup corners).
+  // +/-0.3, the pond spot at (0, 0.4), the shop lot, and pickup corners) —
+  // pinned by the yaw-aware AABB clearance test in townLayout.test.ts.
   const greenery: readonly {
     readonly tile: { readonly x: number; readonly y: number };
     readonly offset: { readonly x: number; readonly y: number };
     readonly model: keyof typeof NATURE_MODELS;
   }[] = [
-    { tile: { x: 1, y: 1 }, offset: { x: -0.3, y: -0.4 }, model: 'planter' },
-    { tile: { x: 2, y: 1 }, offset: { x: -0.32, y: -0.4 }, model: 'planter' },
+    { tile: { x: 1, y: 1 }, offset: { x: 0.3, y: 0.35 }, model: 'planter' },
+    { tile: { x: 2, y: 1 }, offset: { x: -0.32, y: 0.35 }, model: 'planter' },
     { tile: { x: 7, y: 7 }, offset: { x: -0.3, y: -0.3 }, model: 'pine' },
     { tile: { x: 7, y: 7 }, offset: { x: 0.3, y: -0.3 }, model: 'pine' },
     { tile: { x: 7, y: 1 }, offset: { x: 0.25, y: 0.25 }, model: 'treeSmall' },

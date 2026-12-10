@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createModelLibrary } from './modelLibrary';
 import {
+  ADOPTED_ASSET_MEASUREMENTS,
   ASSET_PROVENANCE,
   BUILDING_MODELS,
   NATURE_MODELS,
@@ -61,7 +62,20 @@ describe('modelRegistry', () => {
       expect(provenance?.licenseNote).not.toBe('');
       expect(provenance?.styleFit).toContain('pastel');
       expect(provenance?.measuredExtents).not.toBe('');
+      // FP2 review R-02: the measured-extents note must come from an explicit
+      // ADOPTED_ASSET_MEASUREMENTS entry, never a synthesized fallback — an
+      // unmeasured registration has to fail admission.
+      expect(ADOPTED_ASSET_MEASUREMENTS[provenance?.fileName ?? ''], url).toBe(
+        provenance?.measuredExtents,
+      );
     }
+  });
+
+  it('resolves production hashed file names by stem, mixed case included', () => {
+    const entry = Object.values(ASSET_PROVENANCE)[0];
+    expect(entry).toBeDefined();
+    const hashed = (entry?.fileName ?? '').replace('.glb', '-aB12Cd34Ef.glb');
+    expect(provenanceForAsset(`/assets/${hashed}`)?.fileName).toBe(entry?.fileName);
   });
 
   it('records the authored models as project-owned with the node contract', () => {
@@ -69,11 +83,13 @@ describe('modelRegistry', () => {
       TOWN_MODELS.find((url) => url.includes('ice-cream-truck')) ?? '',
     );
     expect(truck?.license).toBe('Project-authored');
+    expect(truck?.kit).toContain('Project-authored');
     expect(truck?.nodeNameContract).toContain('Deterministic');
     const shop = provenanceForAsset(
       TOWN_MODELS.find((url) => url.includes('corner-shop')) ?? '',
     );
     expect(shop?.license).toBe('Project-authored');
+    expect(shop?.kit).toContain('Project-authored');
   });
 
   it('rejects unregistered, network, and non-model URLs at admission', () => {

@@ -18,7 +18,7 @@
     "tasks_total": 13,
     "tasks_done": 24
   },
-  "last_checkpoint": "phase-4 verified: pnpm check/typecheck/test:coverage/build/check:budgets all pass; dist 4302.90 KiB, precache 50/4284.60 KiB (report-only); owner-look packet assembled",
+  "last_checkpoint": "fix round 1 verified (review R-01..R-08 resolved): pnpm check/typecheck/test:coverage/build/check:budgets all pass; 961 tests; dist 4303.88 KiB, precache 50/4285.59 KiB (report-only)",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

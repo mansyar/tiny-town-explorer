@@ -266,6 +266,59 @@ describe('planTown — FP2 greenery decor', () => {
     }
   });
 
+  it('keeps clear of every park litter slot and hiding spot (yaw-aware AABBs)', () => {
+    // Measured native half-extents (ADOPTED_ASSET_MEASUREMENTS in
+    // modelRegistry.ts); slots/spots use conservative halves for the litter
+    // bag and the pup. A quarter-turn yaw swaps the axes.
+    const halfExtents: Readonly<Record<string, readonly [number, number]>> = {
+      planter: [0.2, 0.15],
+      pine: [0.28, 0.28],
+      treeSmall: [0.105, 0.12],
+    };
+    const worldOf = (spec: {
+      readonly tile: { readonly x: number; readonly y: number };
+      readonly offset: { readonly x: number; readonly y: number };
+    }) => {
+      const centre = grid.tileToWorld(spec.tile);
+      return {
+        x: centre.x + spec.offset.x * grid.tileSize,
+        z: centre.z + spec.offset.y * grid.tileSize,
+      };
+    };
+    const obstacles = [
+      ...grid.parkSlots.flatMap((spec) =>
+        spec.slots.map((offset) => ({
+          name: `slot-${spec.tile.x}-${spec.tile.y}`,
+          at: worldOf({ tile: spec.tile, offset }),
+          half: [0.2, 0.2] as const,
+        })),
+      ),
+      ...grid.hidingSpots.map((spot) => ({
+        name: spot.id,
+        at: worldOf(spot),
+        half: [0.18, 0.18] as const,
+      })),
+    ];
+    for (const placement of greenery) {
+      const model = placement.name.split('-')[1] ?? '';
+      const base = halfExtents[model];
+      expect(base, placement.name).toBeDefined();
+      const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2)) % 4;
+      const [hx, hz] =
+        turns % 2 === 0 ? (base as [number, number]) : [base?.[1] ?? 0, base?.[0] ?? 0];
+      for (const obstacle of obstacles) {
+        const overlapX =
+          Math.abs(placement.position.x - obstacle.at.x) < hx + obstacle.half[0];
+        const overlapZ =
+          Math.abs(placement.position.z - obstacle.at.z) < hz + obstacle.half[1];
+        expect(
+          !(overlapX && overlapZ),
+          `${placement.name} overlaps ${obstacle.name}`,
+        ).toBe(true);
+      }
+    }
+  });
+
   it('does not change houses, authored props, or parking placements', () => {
     const houseNames = plan.placements
       .filter((entry) => entry.kind === 'model' && entry.isBuilding)

@@ -188,7 +188,9 @@ export interface AssetProvenance {
 /**
  * Measured extents for assets adopted by a fidelity pass, keyed by file name.
  * Filled from `pnpm assets:measure` output recorded in the adopting phase's
- * verification evidence; unadopted registry entries keep the generic note.
+ * verification evidence. Every registered file must carry an entry here:
+ * admission (validateAssetAdmission) requires the explicit measurement, so
+ * an unmeasured registration cannot slip into the registry (FP2 review R-02).
  */
 export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {
   // Fidelity Pass 2 Phase 2 greenery adoption (pnpm assets:measure):
@@ -200,6 +202,8 @@ export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {
     'Adopted FP2-P2: 114 tris, 0.56x0.83x0.56 m at native kit scale (pnpm assets:measure).',
   'planter.glb':
     'Adopted FP2-P2: 204 tris, 0.40x0.18x0.30 m at native kit scale (pnpm assets:measure).',
+  'tree-large.glb':
+    'Measured FP2-P2: 42 tris, 0.21x0.77x0.24 m at native kit scale (pnpm assets:measure).',
   // Fidelity Pass 2 Phase 3: measured extents for the built-environment set
   // (pnpm assets:measure over src/assets/kits). Buildings fit their lot cap
   // (HOUSE_LOT_FIT) and parked cars their kerb cap, so these are the native
@@ -297,10 +301,11 @@ function provenanceFor(url: string): AssetProvenance {
   return {
     url,
     fileName,
-    kit:
-      authored && fileName === 'ice-cream-truck.glb'
+    kit: authored
+      ? fileName === 'ice-cream-truck.glb'
         ? 'Project-authored (Car Kit contract)'
-        : kitForPath(url),
+        : 'Project-authored (Suburban contract)'
+      : kitForPath(url),
     license: authored ? 'Project-authored' : 'CC0-1.0',
     licenseNote: authored
       ? 'Authored in Blender by this project (scripts/blender-*.py); packs with its kit palette. Not Kenney art.'
@@ -310,9 +315,7 @@ function provenanceFor(url: string): AssetProvenance {
     nodeNameContract: authored
       ? 'Deterministic named nodes from the Blender recipe (see src/assets/kits/README.md).'
       : 'Kit-exported node names; runtime relies on the packed palette/material contract, not node lookup.',
-    measuredExtents:
-      ADOPTED_ASSET_MEASUREMENTS[fileName] ??
-      'On disk and measured with pnpm assets:measure; fit/seating per townTypes extents where the placement contract needs them.',
+    measuredExtents: ADOPTED_ASSET_MEASUREMENTS[fileName] ?? '',
   };
 }
 
@@ -330,7 +333,7 @@ export function provenanceForAsset(url: string): AssetProvenance | undefined {
     return direct;
   }
   const fileName = fileNameOf(url);
-  const stem = fileName.replace(/-[a-z0-9]{8,}\.glb$/, '.glb');
+  const stem = fileName.replace(/-[A-Za-z0-9]{8,}\.glb$/, '.glb');
   return TOWN_MODELS.map((candidate) => ASSET_PROVENANCE[candidate]).find(
     (entry) => entry?.fileName === fileName || entry?.fileName === stem,
   );

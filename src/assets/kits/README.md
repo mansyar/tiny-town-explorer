@@ -69,8 +69,12 @@ pnpm assets:measure         # heaviest models, per-kit totals, budget check
 
 Every model the game ships is registered in `src/game/assets/modelRegistry.ts`
 and gated by executable checks there (`validateAssetAdmission`,
-`ASSET_PROVENANCE`), enforced by `modelRegistry.test.ts`. To adopt a model from
-these vendored libraries:
+`ASSET_PROVENANCE`): admission requires an explicit
+`ADOPTED_ASSET_MEASUREMENTS` entry per file, and the check runs both in
+`modelRegistry.test.ts` and at runtime through the model library's
+`admissionCheck` (`src/game/town/townMounting.ts`), so an unmeasured or
+unregistered model cannot ship. To adopt a model from these vendored
+libraries:
 
 1. **License/provenance** — confirm the kit licence above (CC0 1.0; the two
    authored models are project-owned) and record it; unregistered files are

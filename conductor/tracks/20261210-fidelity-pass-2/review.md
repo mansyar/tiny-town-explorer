@@ -31,7 +31,7 @@
 
 ## Post-fix verification
 
-Pending — appended after Fix Round 1 completes (full check/typecheck/coverage/build/budgets on the fixed tree).
+Fix Round 1 implemented all eight findings (R-01 planter relocation + yaw-aware AABB clearance test against `grid.parkSlots`/`grid.hidingSpots`; R-02 explicit-measurement admission, `tree-large.glb` measured, runtime `admissionCheck` wired in `townMounting`, README corrected; R-03 vehicle finish enrichment in `vehicleActor.ts`; R-04 phase-2 roads/kerbs honesty note; R-05 JSDoc reattached; R-06 authored `kit` labels + test; R-07 mixed-case hashed-name regex + test; R-08 `powerPole` finish assertion). Full gate re-run on the fixed tree: `pnpm check` pass (189 files), `pnpm typecheck` pass, `pnpm test:coverage` pass (73 files / 961 tests, statements 93.81% — one worker-start flake rerun, no test failures), `pnpm build` pass, `pnpm check:budgets` report-only (dist 4303.88 KiB, precache 50 / 4285.59 KiB). No pre-existing contract assertions were weakened; the only test edits are additive pins plus the R-01 placement correction they guard. See `verification/integrated.md`.
 
 ## Overrides
 

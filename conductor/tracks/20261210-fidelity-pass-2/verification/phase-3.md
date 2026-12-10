@@ -53,6 +53,17 @@
   for the PR packet (NFR-5). Creature patches and prop finishes are
   unit-verified; a dedicated creature close-up was not captured headlessly.
 
+## Review round 1 addendum (FR-4 vehicles, R-03)
+
+The conductor review found vehicles (hero fleet + civilian cars) had
+measurements but no visible detail change. Fixed in Fix Round 1 through the
+existing material-enrichment path in `vehicleActor.ts`: paint roughness
+0.42→0.34 with metalness 0.06→0.12 (glossier toy paint, pearlescent sheen),
+glass 0.16→0.12, hub metalness 0.18→0.45 (chrome-like hubcaps), detail
+0.58→0.5. Finish-only — fit, seating, facing, grounding and silhouettes are
+unchanged (the fitted-box and traffic suites stay green) — and pinned by
+finish assertions in `vehicleActor.test.ts`.
+
 ## Verification
 
 `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`

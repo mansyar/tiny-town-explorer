@@ -17,8 +17,10 @@
   - *Pond:* shore band widened (edge 0.7 → 0.62 start), ripple gains a
     second harmonic, sparse sun-sparkle texels in open water. Centre stays
     teal and corners stay sandy (unit-asserted).
-  - Roads keep their kit palette maps (they carry the markings); no road
-    geometry or material contract changed.
+  - Roads and kerbs deliberately keep their kit palette maps (they carry
+    the markings; replacing them would need authored marking art, out of
+    scope for this pass — FP2 review R-04); no road geometry or material
+    contract changed.
 - **Greenery & park content (P2.T2).** The already-registered but never
   mounted `treeSmall`, `pine` and `planter` models from `NATURE_MODELS` now
   mount as layout-only decor placements in `planTown` (11 placements):
