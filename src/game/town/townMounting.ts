@@ -1,0 +1,235 @@
+import { createModelLibrary, type ModelLibrary } from '../assets/modelLibrary';
+import { collectObstacles } from '../collision/collision';
+import type { PondWatcher } from '../feedback/pondSplash';
+import { createPondWatcher } from '../feedback/pondSplash';
+import type { TrafficActors } from '../traffic/trafficActors';
+import { mountTrafficActors } from '../traffic/trafficActors';
+import type { TrafficShadowMount } from '../traffic/trafficShadows';
+import { mountTrafficShadows } from '../traffic/trafficShadows';
+import type { TrafficSystem } from '../traffic/trafficSystem';
+import { createTrafficSystem } from '../traffic/trafficSystem';
+import type { VehicleActor } from '../vehicle/vehicleActor';
+import { createVehicleActor } from '../vehicle/vehicleActor';
+import type { VehicleMotor } from '../vehicle/vehicleMotor';
+import { createVehicleMotor } from '../vehicle/vehicleMotor';
+import { VEHICLE_IDS, type VehicleId, type VehicleSpec } from '../vehicle/vehicleSystem';
+import { mountParkedShadows } from './parkedShadows';
+import type { PondDucks } from './pondDucks';
+import { createPondDucks } from './pondDucks';
+import type { TownGrid } from './townGrid';
+import type { TownMount } from './townRenderer';
+import { mountTown } from './townRenderer';
+import type { Vec2 } from './townTypes';
+
+/**
+ * The handles the async mount lands, owned here as the single source of
+ * truth. The car and its motor arrive only once the town has been measured,
+ * because the hitboxes *are* the mounted art; until then every slot reads
+ * `undefined` and the loop just holds the sky. The wanderers, their actors
+ * and shadows, the pond's ducks and the model library mount across the same
+ * async window, so the loop meets them undefined too.
+ *
+ * INVARIANT: every slot is ONE object in two places — the slot this seam
+ * publishes and the `world.*` field the contract suite observes. The
+ * coordinator mirrors these slots onto `world` through accessors (the same
+ * pattern the mission session uses), so a read on either side is the same
+ * object the other side wrote. If you ever assign only one side, the app
+ * keeps working off the slot while the suite reads a stale mirror.
+ */
+export interface TownMountSlots {
+  /** The model library every car actor is instantiated from. */
+  library: ModelLibrary | undefined;
+  town: TownMount | undefined;
+  pondWatcher: PondWatcher | undefined;
+  pondDucks: PondDucks | undefined;
+  traffic: TrafficSystem | undefined;
+  trafficActors: TrafficActors | undefined;
+  /** `undefined` when the grid has no shadow-casting wanderers to fake. */
+  trafficShadows: TrafficShadowMount | undefined;
+  motor: VehicleMotor | undefined;
+  actor: VehicleActor | undefined;
+}
+
+/**
+ * Everything town mounting needs that it does not build itself: the town
+ * grid and spawn, the scene slice the base group and the boot car attach
+ * to, and the fleet slice that names the boot vehicle and what the warm
+ * pre-loads. The scene and fleet slices are called through the deps object
+ * at call time, never captured method-by-method, so the coordinator's
+ * handles stay the objects the suite observes.
+ */
+export interface TownMountingDeps {
+  readonly grid: TownGrid;
+  readonly spawn: Vec2;
+  readonly scene: {
+    add(object: unknown): void;
+  };
+  readonly fleet: {
+    activeId(): VehicleId;
+    spec(id: VehicleId): VehicleSpec;
+  };
+}
+
+/** The town mounting seam: the slots it publishes, when the car can drive, and the mount itself. */
+export interface TownMounting {
+  /** The one copy of every mount slot; `world` mirrors it through accessors. */
+  readonly slots: TownMountSlots;
+  /**
+   * Resolves the moment the motor exists and has snapped to the spawn — the
+   * edge awaits this first, so a mount that dies before the car exists (a
+   * model fetch failing, on a first offline visit) rejects it instead of
+   * parking the boot forever.
+   */
+  readonly driven: Promise<void>;
+  /**
+   * Runs the async measured-window mount — library, town, fleet warm,
+   * parked shadows, pond, wanderers and their actors/shadows, hitboxes,
+   * motor, boot car — in that order, publishing each slot as it lands. A
+   * failure before the motor exists never reaches the driven signal; it is
+   * handed to `driven` as a rejection as well as rejecting the returned
+   * promise.
+   */
+  mount(): Promise<void>;
+}
+
+/**
+ * Builds the town mounting seam. Construction publishes nothing and starts
+ * no work: the coordinator calls `mount()` at the same edge the inline
+ * mount used to start, after every other seam and the world handle exist.
+ */
+export function createTownMounting(deps: TownMountingDeps): TownMounting {
+  const { grid, spawn } = deps;
+
+  const slots: TownMountSlots = {
+    library: undefined,
+    town: undefined,
+    pondWatcher: undefined,
+    pondDucks: undefined,
+    traffic: undefined,
+    trafficActors: undefined,
+    trafficShadows: undefined,
+    motor: undefined,
+    actor: undefined,
+  };
+
+  // `driven` has to reject as well as resolve: the edge awaits it first, so a
+  // mount that dies before the car exists must surface there rather than
+  // park the boot forever.
+  let signalDriven: () => void = () => {};
+  let failDriven: (reason: unknown) => void = () => {};
+  const driven = new Promise<void>((resolve, reject) => {
+    signalDriven = resolve;
+    failDriven = reject;
+  });
+
+  /**
+   * Fills the library's cache for every vehicle the child could switch into,
+   * while the boot overlay is still up.
+   *
+   * The child is already waiting here, every one of these four GLBs is already
+   * precached, and the work that follows — traffic actors, then the hero car —
+   * is all in flight regardless. So the warm is close to free, and it is the
+   * difference between a switch being a cache hit and a switch being a fetch
+   * nobody has started (FR2).
+   *
+   * Never awaited. A slow or failing warm must not hold the boot, and a warm
+   * that fails is not a boot failure: `load` evicts a failed model from the
+   * cache, so the tap that needs it retries, which is the existing recovery
+   * path and needs no help from here.
+   */
+  function warmFleet(): void {
+    for (const id of VEHICLE_IDS) {
+      // `load`, not `instantiate`: the warm wants the parsed template, and must
+      // not build a scene graph for a vehicle nobody is driving yet.
+      void slots.library?.load(deps.fleet.spec(id).model).catch(() => {
+        // Nothing to do, and nothing to say. A switch retries.
+      });
+    }
+  }
+
+  async function runMount(): Promise<void> {
+    slots.library = createModelLibrary();
+    const library: ModelLibrary = slots.library;
+    const town = await mountTown(grid, library, undefined, {
+      // Add the synchronous base as soon as the renderer has it. The later
+      // shadows, ducks, traffic actors, and car still join the same group.
+      onBaseReady: (group) => deps.scene.add(group),
+    });
+    slots.town = town;
+    // Started only once the base is on screen, so the warm rides behind the
+    // traffic and hero loads instead of competing with the town's own.
+    warmFleet();
+    // The parked cars' faked shadows join the town's own graph: one static mesh
+    // seated above the kerb top, so a car reads as resting on the street the way
+    // the houses do rather than as a floating box.
+    const parkedShadows = mountParkedShadows(grid);
+    if (parkedShadows !== undefined) {
+      town.group.add(parkedShadows.mesh);
+    }
+
+    // The pond's ducks waddle at the water's edge — scenery in the town's
+    // own graph — and the watcher arms the splash the car raises.
+    slots.pondWatcher = createPondWatcher(grid);
+    const ducks = createPondDucks(grid);
+    slots.pondDucks = ducks;
+    town.group.add(ducks.group);
+
+    // Six ambient actors wander the rings on their own errands: four cars and
+    // two small creatures.
+    // silent, seeded and sealed — the system says update/poses/footprints and
+    // knows nothing of the camera, the engine note or the taps.
+    const wanderers = createTrafficSystem({
+      grid,
+      // A fixed seed, so the town's wander replays exactly, launch after launch.
+      seed: 20260923,
+    });
+    slots.traffic = wanderers;
+    const actors = await mountTrafficActors(library, wanderers.poses());
+    slots.trafficActors = actors;
+    for (const object of actors.objects) {
+      town.group.add(object);
+    }
+    slots.trafficShadows = mountTrafficShadows(grid, wanderers);
+    if (slots.trafficShadows !== undefined) {
+      town.group.add(slots.trafficShadows.mesh);
+    }
+    // The town group was added from the base-ready seam above.
+
+    // Hitboxes come from the same measured models the town just mounted, so the
+    // car cannot disagree with the art about where a wall is. The wanderers are
+    // the one live feed: crashable like a cone, re-read every sweep.
+    const statics = collectObstacles(grid, town.houseFootprints);
+    const vehicle = createVehicleMotor({
+      obstacles: statics,
+      dynamicObstacles: () => slots.traffic?.footprints() ?? [],
+    });
+    slots.motor = vehicle;
+    vehicle.snapTo(spawn);
+    signalDriven();
+
+    const spec = deps.fleet.spec(deps.fleet.activeId());
+    const car = await createVehicleActor(library, spec.model, vehicle, {
+      facingYaw: spec.facingYaw,
+      fitLength: spec.fitLength,
+      castsShadow: false,
+    });
+    // A mission or explicit selection may have committed while the first model
+    // was still loading. The boot actor is only the default; never overwrite a
+    // replacement that won during the driven-before-ready window.
+    if (slots.actor !== undefined) {
+      return;
+    }
+    deps.scene.add(car.object);
+    slots.actor = car;
+  }
+
+  function mount(): Promise<void> {
+    const ready = runMount();
+    // A mount that fails before the car exists never reaches `signalDriven`,
+    // so the failure is handed to `driven` as well — the edge is waiting there.
+    void ready.catch(failDriven);
+    return ready;
+  }
+
+  return { slots, driven, mount };
+}
