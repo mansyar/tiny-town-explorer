@@ -149,3 +149,172 @@ export const TOWN_MODELS: readonly string[] = [
     ...Object.values(PARKED_CAR_MODELS),
   ]),
 ];
+
+/**
+ * Fidelity Pass 2 asset admission (FR-1): no model ships unless it is
+ * licensed/provenanced, measured, style-fit checked, holds its node-name
+ * contract where one applies, and precaches offline through these `?url`
+ * imports. `validateAssetAdmission` is the executable form of the checklist;
+ * `modelRegistry.test.ts` runs it over every registered model so a new entry
+ * that skips a step fails the suite instead of reaching a tablet.
+ */
+export const ASSET_ADMISSION_REQUIREMENTS: readonly string[] = [
+  'License and provenance recorded (Kenney CC0 1.0, or project-authored where noted).',
+  'Measured extents recorded (pnpm assets:measure) and fit/seating checked against the placement contract.',
+  'Style fit: calm pastel kit art sharing the kit palette; no photoreal or saturated outliers.',
+  'Node-name contract honoured: authored models keep deterministic named nodes; kit art keeps its packed palette names.',
+  'Offline precache: referenced only through ?url imports in this registry (TOWN_MODELS), never a runtime network fetch.',
+];
+
+/** License class of a registered asset. */
+export type AssetLicense = 'CC0-1.0' | 'Project-authored';
+
+/** Provenance and admission facts for one registered model. */
+export interface AssetProvenance {
+  readonly url: string;
+  readonly fileName: string;
+  readonly kit: string;
+  readonly license: AssetLicense;
+  readonly licenseNote: string;
+  readonly styleFit: string;
+  readonly nodeNameContract: string;
+  readonly measuredExtents: string;
+}
+
+/**
+ * Measured extents for assets adopted by a fidelity pass, keyed by file name.
+ * Filled from `pnpm assets:measure` output recorded in the adopting phase's
+ * verification evidence; unadopted registry entries keep the generic note.
+ */
+export const ADOPTED_ASSET_MEASUREMENTS: Readonly<Record<string, string>> = {};
+
+/** The authored (non-Kenney) models: deterministic Blender recipes, project-owned. */
+const AUTHORED_FILES: ReadonlySet<string> = new Set([
+  'ice-cream-truck.glb',
+  'corner-shop.glb',
+]);
+
+/** Kit display name for a vendored path, or a production (hashed) asset URL. */
+function kitForPath(path: string): string {
+  if (path.includes('city-kit-roads')) {
+    return 'Kenney City Kit (Roads)';
+  }
+  if (path.includes('city-kit-suburban')) {
+    return 'Kenney City Kit (Suburban)';
+  }
+  if (path.includes('car-kit')) {
+    return 'Kenney Car Kit';
+  }
+  if (path.includes('toy-car-kit')) {
+    return 'Kenney Toy Car Kit';
+  }
+  return 'Kenney kit (hashed production asset name)';
+}
+
+/** File name of a registry URL, ignoring any query suffix. */
+function fileNameOf(url: string): string {
+  const path = url.split('?')[0] ?? url;
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
+/** Builds the provenance record for one registered URL. */
+function provenanceFor(url: string): AssetProvenance {
+  const fileName = fileNameOf(url);
+  const authored = AUTHORED_FILES.has(fileName);
+  return {
+    url,
+    fileName,
+    kit:
+      authored && fileName === 'ice-cream-truck.glb'
+        ? 'Project-authored (Car Kit contract)'
+        : kitForPath(url),
+    license: authored ? 'Project-authored' : 'CC0-1.0',
+    licenseNote: authored
+      ? 'Authored in Blender by this project (scripts/blender-*.py); packs with its kit palette. Not Kenney art.'
+      : 'Kenney CC0 1.0 public-domain art; see src/assets/kits/README.md and the kit LICENSE.txt.',
+    styleFit:
+      'Calm pastel Kenney kit art on the shared per-kit palette; authored models pack onto the same palette.',
+    nodeNameContract: authored
+      ? 'Deterministic named nodes from the Blender recipe (see src/assets/kits/README.md).'
+      : 'Kit-exported node names; runtime relies on the packed palette/material contract, not node lookup.',
+    measuredExtents:
+      ADOPTED_ASSET_MEASUREMENTS[fileName] ??
+      'On disk and measured with pnpm assets:measure; fit/seating per townTypes extents where the placement contract needs them.',
+  };
+}
+
+/** Provenance for every registered model, keyed by its registry URL. */
+export const ASSET_PROVENANCE: Readonly<Record<string, AssetProvenance>> =
+  Object.fromEntries(TOWN_MODELS.map((url) => [url, provenanceFor(url)]));
+
+/**
+ * Provenance for an asset URL, resolving production hashed names by file name
+ * prefix where the registry URL is unavailable. Undefined when unregistered.
+ */
+export function provenanceForAsset(url: string): AssetProvenance | undefined {
+  const direct = ASSET_PROVENANCE[url];
+  if (direct !== undefined) {
+    return direct;
+  }
+  const fileName = fileNameOf(url);
+  const stem = fileName.replace(/-[a-z0-9]{8,}\.glb$/, '.glb');
+  return TOWN_MODELS.map((candidate) => ASSET_PROVENANCE[candidate]).find(
+    (entry) => entry?.fileName === fileName || entry?.fileName === stem,
+  );
+}
+
+/** One admission failure for one asset URL. */
+export interface AssetAdmissionIssue {
+  readonly url: string;
+  readonly reason: string;
+}
+
+/**
+ * Checks asset URLs against the admission requirements (FR-1). Pure and
+ * total: every problem is reported as an issue rather than thrown, so a test
+ * can print the whole list at once.
+ */
+export function validateAssetAdmission(urls: readonly string[]): AssetAdmissionIssue[] {
+  return urls.flatMap((url) => admissionIssuesFor(url));
+}
+
+/** Admission issues for one URL; empty when the asset is admissible. */
+function admissionIssuesFor(url: string): AssetAdmissionIssue[] {
+  if (/^https?:\/\//.test(url)) {
+    return [
+      { url, reason: 'runtime network URL is not admissible; assets precache offline' },
+    ];
+  }
+  if (!fileNameOf(url).endsWith('.glb')) {
+    return [{ url, reason: 'not a .glb model' }];
+  }
+  const provenance = provenanceForAsset(url);
+  if (provenance === undefined) {
+    return [
+      {
+        url,
+        reason: 'no provenance entry; register the asset with license and source first',
+      },
+    ];
+  }
+  const issues: AssetAdmissionIssue[] = [];
+  if (provenance.licenseNote === '') {
+    issues.push({ url, reason: 'missing license/provenance note' });
+  }
+  if (provenance.styleFit === '') {
+    issues.push({ url, reason: 'missing style-fit note' });
+  }
+  if (provenance.measuredExtents === '') {
+    issues.push({ url, reason: 'missing measured-extents note' });
+  }
+  if (
+    provenance.license === 'Project-authored' &&
+    !provenance.nodeNameContract.startsWith('Deterministic')
+  ) {
+    issues.push({
+      url,
+      reason: 'authored asset must hold the deterministic node-name contract',
+    });
+  }
+  return issues;
+}

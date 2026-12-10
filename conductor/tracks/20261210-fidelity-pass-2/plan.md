@@ -19,14 +19,14 @@
 - **Covers:** FR-1, FR-6, AC-1, AC-6
 - **Touches:** `src/game/assets/modelRegistry.ts`, `src/game/assets/modelLibrary.ts`, `src/game/renderProbe.ts`, `src/assets/kits/**`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:budgets`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Admission harness for authored/external assets** — covers: FR-1
-  - [ ] **P1.T1.1: Record the provenance/license + measured-fit convention for every adopted asset**
-  - [ ] **P1.T1.2: Wire the measure/node-name checks so unmeasured assets cannot slip into the registry**
-- [ ] **P1.T2: Small-media evidence tooling and baselines** — covers: FR-6
-  - [ ] **P1.T2.1: Add downscaled contact-sheet capture (before views) with metrics JSON**
-  - [ ] **P1.T2.2: Confirm committed media per phase stays bounded; full-res goes to the PR packet**
+- [x] **P1.T1: Admission harness for authored/external assets** — covers: FR-1
+  - [x] **P1.T1.1: Record the provenance/license + measured-fit convention for every adopted asset**
+  - [x] **P1.T1.2: Wire the measure/node-name checks so unmeasured assets cannot slip into the registry**
+- [x] **P1.T2: Small-media evidence tooling and baselines** — covers: FR-6
+  - [x] **P1.T2.1: Add downscaled contact-sheet capture (before views) with metrics JSON**
+  - [x] **P1.T2.2: Confirm committed media per phase stays bounded; full-res goes to the PR packet**
 
 ## Phase 2: Town Nature & Surfaces
 

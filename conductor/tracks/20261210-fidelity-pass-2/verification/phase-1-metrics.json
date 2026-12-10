@@ -1,0 +1,63 @@
+{
+  "label": "Fidelity Pass 2 baseline: Fidelity Pass 1 after-state views, downscaled (not live Pass 2 captures)",
+  "contactSheet": "phase-1-contact-sheet.png",
+  "sheetSize": [1232, 584],
+  "sheetBytes": 288581,
+  "views": [
+    {
+      "view": "spawn",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-spawn.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 973893
+    },
+    {
+      "view": "junction",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-junction.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1280897
+    },
+    {
+      "view": "park",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-park.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 810309
+    },
+    {
+      "view": "pond",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-4-after-pond-splash.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1136634
+    },
+    {
+      "view": "shop",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-2-after-shop.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1219015
+    },
+    {
+      "view": "vehicle",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-3-after-vehicle-fire.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 963479
+    }
+  ],
+  "phase": 1,
+  "purpose": "Baseline tooling proof for FR-6: contact-sheet pipeline (downscale, tile, metrics JSON) exercised before any visual change; Pass 2 phases regenerate from live after captures.",
+  "registry": {
+    "note": "30 unique TOWN_MODELS URLs (31 group entries; treeLarge shared by NATURE_MODELS and PROP_MODELS). Admission: validateAssetAdmission(TOWN_MODELS) == [] enforced by modelRegistry.test.ts."
+  },
+  "budgets": {
+    "note": "Report-only per NFR-1 (never a gate). Pass 1 reference (main @888d961): dist 4271.17 KiB, precache 49 entries / 4252.93 KiB.",
+    "current": {
+      "distTotalKiB": 4282.44,
+      "precacheEntries": 49,
+      "precacheKiB": 4264.2
+    }
+  }
+}

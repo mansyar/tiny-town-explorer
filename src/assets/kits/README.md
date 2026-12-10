@@ -64,3 +64,27 @@ files that are actually imported. Verify with:
 ```bash
 pnpm assets:measure         # heaviest models, per-kit totals, budget check
 ```
+
+## Fidelity Pass 2 admission
+
+Every model the game ships is registered in `src/game/assets/modelRegistry.ts`
+and gated by executable checks there (`validateAssetAdmission`,
+`ASSET_PROVENANCE`), enforced by `modelRegistry.test.ts`. To adopt a model from
+these vendored libraries:
+
+1. **License/provenance** — confirm the kit licence above (CC0 1.0; the two
+   authored models are project-owned) and record it; unregistered files are
+   rejected at admission.
+2. **Measured fit** — run `pnpm assets:measure`, record the extents in the
+   adopting phase's evidence, and fit/seat against the placement contracts in
+   `src/game/town/townTypes.ts` where one applies.
+3. **Style fit** — calm pastel kit art on the shared per-kit palette; nothing
+   photoreal or saturated.
+4. **Node-name contract** — authored models keep deterministic named nodes
+   from their Blender recipes; kit art keeps its packed palette names.
+5. **Precache** — register a `?url` import so the file enters `TOWN_MODELS`
+   and the service-worker precache; never fetch a model over the network at
+   runtime.
+
+Adopted-model measurements accumulate in `ADOPTED_ASSET_MEASUREMENTS` in the
+registry, keyed by file name.

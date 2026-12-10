@@ -51,6 +51,62 @@ export interface RenderProbe {
   readonly api: RenderMetricsApi;
 }
 
+/**
+ * Fidelity Pass 2 evidence views (FR-6): the named camera moments every
+ * phase's downscaled contact sheet is captured from, so before/after pairs
+ * always compare the same framed places.
+ */
+export const CONTACT_SHEET_VIEWS = [
+  'spawn',
+  'junction',
+  'park',
+  'pond',
+  'shop',
+  'vehicle',
+] as const;
+
+/** One named contact-sheet view (see {@link CONTACT_SHEET_VIEWS}). */
+export type ContactSheetView = (typeof CONTACT_SHEET_VIEWS)[number];
+
+/** One view's metrics entry for a contact sheet. */
+export interface ContactSheetEntry {
+  readonly view: string;
+  readonly summary: RenderWindowSummary;
+  readonly inventory?: RenderInventory;
+}
+
+/** The committed per-phase contact-sheet metrics document (FR-6). */
+export interface ContactSheetMetrics {
+  readonly views: readonly ContactSheetEntry[];
+  readonly averageTriangles: number;
+  readonly peakTriangles: number;
+  readonly averageCalls: number;
+  readonly totalMeshes: number;
+}
+
+/**
+ * Builds the contact-sheet metrics document from per-view probe windows.
+ * Report-only (NFR-1): aggregates are statistics for the phase evidence,
+ * never a pass/fail gate.
+ */
+export function buildContactSheetMetrics(
+  entries: readonly ContactSheetEntry[],
+): ContactSheetMetrics {
+  const count = entries.length;
+  const mean = (pick: (entry: ContactSheetEntry) => number): number =>
+    count === 0 ? 0 : entries.reduce((sum, entry) => sum + pick(entry), 0) / count;
+  return {
+    views: entries,
+    averageTriangles: mean((entry) => entry.summary.averageTriangles),
+    peakTriangles: entries.reduce(
+      (peak, entry) => Math.max(peak, entry.summary.peakTriangles),
+      0,
+    ),
+    averageCalls: mean((entry) => entry.summary.averageCalls),
+    totalMeshes: entries.reduce((sum, entry) => sum + (entry.inventory?.meshes ?? 0), 0),
+  };
+}
+
 /** Counts authored meshes and estimates their geometry for the dev probe. */
 function readRenderInventory(scene: Scene): RenderInventory {
   let meshes = 0;

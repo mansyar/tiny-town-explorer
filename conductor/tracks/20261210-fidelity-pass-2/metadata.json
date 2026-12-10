@@ -2,7 +2,7 @@
   "id": "20261210-fidelity-pass-2",
   "title": "Fidelity Pass 2",
   "type": "feature",
-  "status": "new",
+  "status": "in_progress",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-10T18:48:43+11:00",
@@ -14,11 +14,11 @@
   "base_sha": "b7b7f7b3984ff6f4c2dafe8635eb9354679ad8b0",
   "progress": {
     "phases_total": 4,
-    "phases_verified": 0,
+    "phases_verified": 1,
     "tasks_total": 13,
-    "tasks_done": 0
+    "tasks_done": 4
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "phase-1 verified: pnpm check/typecheck/test:coverage/build/check:budgets all pass; dist 4282.44 KiB, precache 49/4264.20 KiB (report-only)",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
