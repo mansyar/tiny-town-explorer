@@ -52,35 +52,38 @@ export function createPuppy(): Object3D {
   const group = new Group();
   group.name = 'puppy';
 
+  // FP2-P4 finish polish: a matte coat family, gloss eyes, satin collar, and
+  // a lightly metallic tag so it glints as the pup moves. Finishes only —
+  // geometry, colours, and every timing value stay as authored.
   const fur = new MeshStandardMaterial({
     color: FUR_COLOR,
-    roughness: 0.7,
+    roughness: 0.78,
     metalness: 0,
   });
   const dark = new MeshStandardMaterial({
     color: COAT_DARK_COLOR,
-    roughness: 0.7,
+    roughness: 0.78,
     metalness: 0,
   });
   const light = new MeshStandardMaterial({
     color: COAT_LIGHT_COLOR,
-    roughness: 0.65,
+    roughness: 0.72,
     metalness: 0,
   });
   const eye = new MeshStandardMaterial({
     color: EYE_COLOR,
-    roughness: 0.35,
+    roughness: 0.2,
     metalness: 0,
   });
   const collarMaterial = new MeshStandardMaterial({
     color: COLLAR_COLOR,
-    roughness: 0.5,
+    roughness: 0.42,
     metalness: 0,
   });
   const tagMaterial = new MeshStandardMaterial({
     color: TAG_COLOR,
-    roughness: 0.35,
-    metalness: 0,
+    roughness: 0.3,
+    metalness: 0.35,
   });
 
   const body = new Mesh(new SphereGeometry(0.11, 7, 5), fur);

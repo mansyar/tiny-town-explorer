@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROAD_MODELS } from '../assets/modelRegistry';
+import { PROP_MODELS, ROAD_MODELS } from '../assets/modelRegistry';
 import { createTownGrid } from './townGrid';
 import type { ModelPlacement } from './townLayout';
 import { planTown, roadPlacementFor, yawForDirection } from './townLayout';
@@ -234,6 +234,146 @@ describe('planTown — houses and props', () => {
     expect(planTown(createTownGrid(TOWN_MAP))).toEqual(
       planTown(createTownGrid(TOWN_MAP)),
     );
+  });
+});
+
+describe('planTown — FP2 greenery decor', () => {
+  const greenery = plan.placements.filter(
+    (placement): placement is ModelPlacement =>
+      placement.kind === 'model' && placement.name.startsWith('greenery-'),
+  );
+
+  it('mounts the adopted small tree, pine and planter models', () => {
+    expect(greenery.length).toBeGreaterThanOrEqual(10);
+    const urls = new Set(greenery.map((placement) => placement.url));
+    expect(urls.size).toBeGreaterThanOrEqual(3);
+    for (const placement of greenery) {
+      expect(placement.castsShadow).toBe(true);
+      expect(placement.isBuilding).toBeUndefined();
+    }
+  });
+
+  it('keeps every greenery placement off roads and house lots', () => {
+    for (const placement of greenery) {
+      const tile = {
+        x: Math.round(placement.position.x / grid.tileSize + (grid.size - 1) / 2),
+        y: Math.round(placement.position.z / grid.tileSize + (grid.size - 1) / 2),
+      };
+      const kind = grid.tileAt(tile);
+      expect(kind === 'park' || kind === 'pond', `${placement.name} on ${kind}`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('keeps clear of every park litter slot and hiding spot (yaw-aware AABBs)', () => {
+    // Measured native half-extents (ADOPTED_ASSET_MEASUREMENTS in
+    // modelRegistry.ts); slots/spots use conservative halves for the litter
+    // bag and the pup. A quarter-turn yaw swaps the axes.
+    const halfExtents: Readonly<Record<string, readonly [number, number]>> = {
+      planter: [0.2, 0.15],
+      pine: [0.28, 0.28],
+      treeSmall: [0.105, 0.12],
+    };
+    const worldOf = (spec: {
+      readonly tile: { readonly x: number; readonly y: number };
+      readonly offset: { readonly x: number; readonly y: number };
+    }) => {
+      const centre = grid.tileToWorld(spec.tile);
+      return {
+        x: centre.x + spec.offset.x * grid.tileSize,
+        z: centre.z + spec.offset.y * grid.tileSize,
+      };
+    };
+    const obstacles = [
+      ...grid.parkSlots.flatMap((spec) =>
+        spec.slots.map((offset) => ({
+          name: `slot-${spec.tile.x}-${spec.tile.y}`,
+          at: worldOf({ tile: spec.tile, offset }),
+          half: [0.2, 0.2] as const,
+        })),
+      ),
+      ...grid.hidingSpots.map((spot) => ({
+        name: spot.id,
+        at: worldOf(spot),
+        half: [0.18, 0.18] as const,
+      })),
+    ];
+    for (const placement of greenery) {
+      const model = placement.name.split('-')[1] ?? '';
+      const base = halfExtents[model];
+      expect(base, placement.name).toBeDefined();
+      const turns = Math.round((placement.yaw ?? 0) / (Math.PI / 2)) % 4;
+      const [hx, hz] =
+        turns % 2 === 0 ? (base as [number, number]) : [base?.[1] ?? 0, base?.[0] ?? 0];
+      for (const obstacle of obstacles) {
+        const overlapX =
+          Math.abs(placement.position.x - obstacle.at.x) < hx + obstacle.half[0];
+        const overlapZ =
+          Math.abs(placement.position.z - obstacle.at.z) < hz + obstacle.half[1];
+        expect(
+          !(overlapX && overlapZ),
+          `${placement.name} overlaps ${obstacle.name}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('does not change houses, authored props, or parking placements', () => {
+    const houseNames = plan.placements
+      .filter((entry) => entry.kind === 'model' && entry.isBuilding)
+      .map((entry) => entry.name);
+    expect(houseNames).toEqual(grid.houses.map((house) => house.id));
+    const propNames = plan.placements
+      .filter(
+        (entry) =>
+          entry.kind === 'model' &&
+          !entry.name.startsWith('road-') &&
+          !entry.name.startsWith('greenery-') &&
+          !entry.name.startsWith('driveway-') &&
+          !entry.isBuilding,
+      )
+      .map((entry) => entry.name);
+    expect(propNames).toEqual(grid.props.map((prop) => prop.id));
+  });
+});
+
+describe('planTown - FP2-P3 driveway decor', () => {
+  const driveways = plan.placements.filter(
+    (placement): placement is ModelPlacement =>
+      placement.kind === 'model' && placement.name.startsWith('driveway-'),
+  );
+  const Steps = {
+    north: { x: 0, z: -1 },
+    east: { x: 1, z: 0 },
+    south: { x: 0, z: 1 },
+    west: { x: -1, z: 0 },
+  } as const;
+
+  it('mounts one flat driveway slab in front of every house', () => {
+    expect(driveways.map((entry) => entry.name)).toEqual(
+      grid.houses.map((house) => `driveway-${house.id}`),
+    );
+    for (const driveway of driveways) {
+      expect(driveway.url).toBe(PROP_MODELS.driveway);
+      expect(driveway.castsShadow).toBe(false);
+      expect(driveway.isBuilding).toBeUndefined();
+    }
+  });
+
+  it('offsets each slab from its house toward the facing street', () => {
+    for (const house of grid.houses) {
+      const driveway = driveways.find((entry) => entry.name === `driveway-${house.id}`);
+      expect(driveway).toBeDefined();
+      if (!driveway) {
+        continue;
+      }
+      const step = Steps[house.facing];
+      const reach = grid.tileSize * 0.42;
+      expect(driveway.position.x).toBeCloseTo(house.position.x + step.x * reach, 6);
+      expect(driveway.position.z).toBeCloseTo(house.position.z + step.z * reach, 6);
+      expect(driveway.yaw).toBeCloseTo(yawForDirection(house.facing), 6);
+    }
   });
 });
 

@@ -1,0 +1,70 @@
+{
+  "label": "Fidelity Pass 2 Phase 3 (Buildings, Props, Vehicles & Actors) - before tiles are Fidelity Pass 1 after-state frames (baseline); after tile is a live Phase 3 capture from the dev server (headless Chrome, 1500x1050, full-load probe 365 meshes). Creature cheek/stripe patches and dumpster/cone finishes are unit-verified (trafficActors.test fitted-box assertions, townRenderer.test finish assertions); the live frame shows driveway slabs, street furniture and the fleet at play distance.",
+  "contactSheet": "phase-3-contact-sheet.png",
+  "sheetSize": [1232, 584],
+  "sheetBytes": 207148,
+  "views": [
+    {
+      "view": "before-junction (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-3-after-junction.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1265256
+    },
+    {
+      "view": "before-vehicle-fire (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-3-after-vehicle-fire.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 963479
+    },
+    {
+      "view": "before-vehicle-garbage (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-3-after-vehicle-garbage.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 959517
+    },
+    {
+      "view": "before-vehicle-police (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-3-after-vehicle-police.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 967021
+    },
+    {
+      "view": "after-spawn-street-fleet (live P3)",
+      "source": ".conductor/evidence/p3-live/shot-1.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 945372
+    },
+    {
+      "view": "after-spawn-street-fleet-wide (live P3)",
+      "source": ".conductor/evidence/p3-live/shot-2.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 940814
+    }
+  ],
+  "phase": 3,
+  "branch": "feat/20261210-fidelity-pass-2",
+  "liveProbe": {
+    "meshes": 365,
+    "visibleMeshes": 295,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 52314
+  },
+  "newPlacements": {
+    "driveways": 15,
+    "models": ["driveway-long.glb"],
+    "precacheDelta": "+1 entry (driveway-long.glb, 12 tris)"
+  },
+  "detail": "townRenderer prop finishes (dumpster painted metal 0.55/0.35, powerPole timber 0.95, cone satin 0.65); cat tabby stripes + cream cheeks, rabbit pink cheeks inside fitted boxes; duck satin bill/matte feathers; measured extents recorded for the full built-environment set in ADOPTED_ASSET_MEASUREMENTS",
+  "budgets": {
+    "distKiB": 4302.89,
+    "precacheEntries": 50,
+    "precacheKiB": 4284.6,
+    "note": "report-only (NFR-1); +1 precache entry for driveway-long.glb"
+  }
+}

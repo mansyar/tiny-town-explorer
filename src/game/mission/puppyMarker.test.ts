@@ -8,7 +8,7 @@
  * behavioural contract, and it is pinned here.
  */
 
-import { Mesh, type MeshBasicMaterial } from 'three';
+import { Box3, Mesh, type MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   createHeartMarker,
@@ -100,5 +100,23 @@ describe('the marker treatment (FR4 richness, material only)', () => {
     };
     expect(highlight).toBeDefined();
     expect(highlight.material.color.getHex()).toBe(HEART_HIGHLIGHT_COLOR);
+  });
+});
+
+// FP2-P4 (FR-5): world-size readability floors, same contract as the order
+// marker. The flat paw is foreshortened by the ground plane, so its floor is
+// on its ground span in both axes rather than a screen height.
+describe('marker readability (FP2-P4)', () => {
+  it('keeps the heart at least 0.4 world units wide', () => {
+    const heart = createHeartMarker();
+    const size = new Box3().setFromObject(heart.object).getSize(new Vector3());
+    expect(size.x).toBeGreaterThanOrEqual(0.4);
+  });
+
+  it('keeps the paw print spanning at least 0.28 world units each way', () => {
+    const paw = createPawMarker();
+    const size = new Box3().setFromObject(paw.object).getSize(new Vector3());
+    expect(size.x).toBeGreaterThanOrEqual(0.28);
+    expect(size.z).toBeGreaterThanOrEqual(0.28);
   });
 });

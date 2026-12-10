@@ -1,4 +1,5 @@
 import { createModelLibrary, type ModelLibrary } from '../assets/modelLibrary';
+import { validateAssetAdmission } from '../assets/modelRegistry';
 import { collectObstacles } from '../collision/collision';
 import type { PondWatcher } from '../feedback/pondSplash';
 import { createPondWatcher } from '../feedback/pondSplash';
@@ -142,7 +143,11 @@ export function createTownMounting(deps: TownMountingDeps): TownMounting {
   }
 
   async function runMount(): Promise<void> {
-    slots.library = createModelLibrary();
+    // The admission gate runs in production, not just in tests (FP2 FR-1):
+    // every URL the town loads must resolve to admitted provenance.
+    slots.library = createModelLibrary({
+      admissionCheck: (url) => validateAssetAdmission([url])[0]?.reason,
+    });
     const library: ModelLibrary = slots.library;
     const town = await mountTown(grid, library, undefined, {
       // Add the synchronous base as soon as the renderer has it. The later

@@ -35,6 +35,13 @@ export interface ModelLibraryOptions {
   readonly source?: ModelSource;
   /** Whether loaded meshes cast and receive shadows. Defaults to true. */
   readonly shadows?: boolean;
+  /**
+   * Fidelity Pass 2 admission gate (FR-1): when supplied, a URL whose check
+   * returns a reason is rejected before any fetch and never cached. The
+   * registry's `validateAssetAdmission` is the built-in check; supplying none
+   * keeps the previous load-anything behaviour for tests and stubs.
+   */
+  readonly admissionCheck?: (url: string) => string | undefined;
 }
 
 /** Cached, share-aware access to the kit models. */
@@ -129,6 +136,10 @@ export function createModelLibrary(options: ModelLibraryOptions = {}): ModelLibr
   }
 
   async function load(url: string): Promise<Object3D> {
+    const admissionReason = options.admissionCheck?.(url);
+    if (admissionReason !== undefined) {
+      throw new Error(`Asset not admitted: ${url} — ${admissionReason}`);
+    }
     const cached = templates.get(url);
     if (cached !== undefined) {
       return cached;

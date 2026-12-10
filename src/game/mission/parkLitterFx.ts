@@ -40,14 +40,16 @@ export function createTiedBag(): Group {
   const group = new Group();
   group.name = 'parkTiedBag';
 
+  // FP2-P4 finish polish: a slight plastic sheen on the bag so it reads as a
+  // bag rather than paper, and a satin tie band that catches the light.
   const material = new MeshStandardMaterial({
     color: 0xe8eef2,
-    roughness: 0.65,
+    roughness: 0.55,
     metalness: 0,
   });
   const tieMaterial = new MeshStandardMaterial({
     color: LITTER_TIE_COLOR,
-    roughness: 0.6,
+    roughness: 0.45,
     metalness: 0,
   });
 
@@ -81,7 +83,8 @@ export function createCrumpledPaper(): Group {
   const material = new MeshStandardMaterial({
     color: 0xf4e9c8,
     flatShading: true,
-    roughness: 0.8,
+    // FP2-P4: fully matte crumple, the foil to the bag's sheen.
+    roughness: 0.9,
     metalness: 0,
   });
 

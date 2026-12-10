@@ -1,5 +1,6 @@
 import {
   BUILDING_MODELS,
+  NATURE_MODELS,
   PARKED_CAR_MODELS,
   PROP_MODELS,
   ROAD_MODELS,
@@ -284,6 +285,27 @@ export function planTown(grid: TownGrid): TownPlan {
     });
   });
 
+  // Fidelity Pass 2 Phase 3: a flat driveway slab in front of every house,
+  // from its front wall toward the street. Layout decor only — like the FP2
+  // greenery it derives from the house the map already authored, publishes
+  // no footprint, and never touches houses/props, so collision, footprints,
+  // and routing are unchanged. A driver simply rolls over the 1 cm slab.
+  grid.houses.forEach((house) => {
+    const step = DIRECTION_STEPS[house.facing];
+    const reach = grid.tileSize * 0.42;
+    placements.push({
+      kind: 'model',
+      name: `driveway-${house.id}`,
+      url: PROP_MODELS.driveway,
+      position: {
+        x: house.position.x + step.x * reach,
+        z: house.position.z + step.y * reach,
+      },
+      yaw: yawForDirection(house.facing),
+      castsShadow: false,
+    });
+  });
+
   grid.props.forEach((prop, index) => {
     const parked = isParkedCarKind(prop.kind);
     placements.push({
@@ -310,6 +332,51 @@ export function planTown(grid: TownGrid): TownPlan {
             seatHeight: grid.tileSize * PARKED_CAR_SEAT_HEIGHT,
           }
         : {}),
+    });
+  });
+
+  // Fidelity Pass 2 greenery (FR-2): the already-registered small tree,
+  // pine and planter models finally mount — park-edge planters, pond-corner
+  // pines, and meadow trees on the open park-kind grass blocks. These are
+  // layout-only decor placements derived from tile kinds: they deliberately
+  // do NOT touch `grid.props`/`grid.houses`, so collision, footprints and
+  // routing contracts are unchanged (P2.T3.1). Offsets keep clear of every
+  // authored mission slot and hiding spot (park litter slots at tile-local
+  // +/-0.3, the pond spot at (0, 0.4), the shop lot, and pickup corners) —
+  // pinned by the yaw-aware AABB clearance test in townLayout.test.ts.
+  const greenery: readonly {
+    readonly tile: { readonly x: number; readonly y: number };
+    readonly offset: { readonly x: number; readonly y: number };
+    readonly model: keyof typeof NATURE_MODELS;
+  }[] = [
+    { tile: { x: 1, y: 1 }, offset: { x: 0.3, y: 0.35 }, model: 'planter' },
+    { tile: { x: 2, y: 1 }, offset: { x: -0.32, y: 0.35 }, model: 'planter' },
+    { tile: { x: 7, y: 7 }, offset: { x: -0.3, y: -0.3 }, model: 'pine' },
+    { tile: { x: 7, y: 7 }, offset: { x: 0.3, y: -0.3 }, model: 'pine' },
+    { tile: { x: 7, y: 1 }, offset: { x: 0.25, y: 0.25 }, model: 'treeSmall' },
+    { tile: { x: 8, y: 0 }, offset: { x: -0.25, y: 0.3 }, model: 'treeSmall' },
+    { tile: { x: 9, y: 2 }, offset: { x: 0.3, y: -0.25 }, model: 'pine' },
+    { tile: { x: 6, y: 3 }, offset: { x: -0.3, y: 0.2 }, model: 'treeSmall' },
+    { tile: { x: 1, y: 7 }, offset: { x: 0.3, y: -0.25 }, model: 'treeSmall' },
+    { tile: { x: 3, y: 8 }, offset: { x: -0.25, y: 0.3 }, model: 'pine' },
+    { tile: { x: 4, y: 6 }, offset: { x: 0.25, y: 0.25 }, model: 'treeSmall' },
+  ];
+  greenery.forEach((item, index) => {
+    const kind = grid.tileAt(item.tile);
+    if (kind !== 'park' && kind !== 'pond') {
+      return;
+    }
+    const centre = grid.tileToWorld(item.tile);
+    placements.push({
+      kind: 'model',
+      name: `greenery-${item.model}-${index}`,
+      url: NATURE_MODELS[item.model],
+      position: {
+        x: centre.x + item.offset.x * grid.tileSize,
+        z: centre.z + item.offset.y * grid.tileSize,
+      },
+      yaw: (index % 4) * QUARTER_TURN,
+      castsShadow: true,
     });
   });
 

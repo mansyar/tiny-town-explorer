@@ -1,0 +1,64 @@
+{
+  "label": "Fidelity Pass 2 Phase 2 (Town Nature & Surfaces) \u2014 before tiles are Fidelity Pass 1 after-state frames (baseline); after tiles are live Phase 2 captures from the dev server (headless Chrome, 1500x1050). Pond surface enrichment is unit-verified (townTextures.test) and visible in the live frame's park/meadow tiles; a dedicated pond drive-by was not captured headlessly.",
+  "contactSheet": "phase-2-contact-sheet.png",
+  "sheetSize": [1232, 584],
+  "sheetBytes": 240958,
+  "views": [
+    {
+      "view": "before-spawn (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-2-after-spawn.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 960285
+    },
+    {
+      "view": "before-junction (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-2-after-junction.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1269207
+    },
+    {
+      "view": "before-park (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-2-after-park.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 802297
+    },
+    {
+      "view": "before-pond (Pass 1 baseline)",
+      "source": "conductor/archive/20261210-fidelity-pass-1/verification/phase-2-after-pond.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 1067080
+    },
+    {
+      "view": "after-spawn-park-greenery (live P2)",
+      "source": ".conductor/evidence/p2-live/shot-1.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 947847
+    },
+    {
+      "view": "after-spawn-park-greenery-repeat (live P2)",
+      "source": ".conductor/evidence/p2-live/shot-2.png",
+      "originalSize": [1500, 1050],
+      "tileSize": [400, 280],
+      "sourceBytes": 962540
+    }
+  ],
+  "phase": 2,
+  "branch": "feat/20261210-fidelity-pass-2",
+  "liveProbe": {
+    "meshes": 349,
+    "visibleMeshes": 279,
+    "frustumCulledFalse": 0,
+    "estimatedTriangles": 51882
+  },
+  "newPlacements": {
+    "greenery": 11,
+    "models": ["tree-small.glb", "tree-pine.glb", "planter.glb"],
+    "precacheDelta": "none (already registered in Pass 1)"
+  },
+  "textures": "townTextures.ts: lot dirt+tufts, park clustered flowers+clover+softer stripes, pond wider shore+2-harmonic ripple+sparkle; 128x128 seeded DataTextures, unchanged texel budget"
+}

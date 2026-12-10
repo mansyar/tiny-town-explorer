@@ -192,6 +192,14 @@ describe('createVehicleActor', () => {
     expect(VEHICLE_PAINT_ROUGHNESS).toBeLessThan(VEHICLE_TIRE_ROUGHNESS);
     expect(VEHICLE_HUB_ROUGHNESS).toBeLessThan(VEHICLE_TIRE_ROUGHNESS);
 
+    // Fidelity Pass 2 Phase 3 vehicle finish enrichment (FR-4): glossier
+    // candy paint with a pearlescent sheen, crisper glass, satin detail —
+    // finish only, so fit, seating and silhouettes are unchanged.
+    expect(VEHICLE_PAINT_ROUGHNESS).toBeLessThanOrEqual(0.34);
+    expect(VEHICLE_GLASS_ROUGHNESS).toBeLessThanOrEqual(0.12);
+    expect(VEHICLE_DETAIL_ROUGHNESS).toBeLessThanOrEqual(0.5);
+    expect(finishOf('body').metalness).toBeGreaterThanOrEqual(0.1);
+
     // One shared template material still yields one clone per finish, and the
     // template itself keeps its own type and colour: enrichment is per actor.
     expect(finishOf('body')).not.toBe(finishOf('wheel-front-left'));
