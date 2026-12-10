@@ -47,11 +47,15 @@ Fidelity Pass 1 is a visual-only enrichment pass over the whole town: rebalanced
 | build | `pnpm build` | pass (precache 49 entries) | `conductor/archive/20261210-fidelity-pass-1/verification/integrated.md` |
 | budgets (report-only) | `pnpm check:budgets` | pass (reported, not gated) | `conductor/archive/20261210-fidelity-pass-1/verification/integrated.md` |
 
+Rework (owner-look): every fake/blob shadow plane is removed — parked-car and traffic blob modules deleted, all grounding vehicles/actors/creatures/props cast real shadow-mapped shadows (2048px map, normalBias 0.01, PCFSoft feel kept). The full gate was re-run green on the rework tree (939 tests, precache still 49 entries). Evidence: `conductor/archive/20261210-fidelity-pass-1/verification/rework-real-shadows.md`.
+
 ## Media
 
-![Final-tree spawn view after all fidelity phases](https://github.com/user-attachments/assets/fe32891a-731a-4270-bacd-434b439c9ddf)
+![Wide junction after rework: real shadow-mapped shadows, no blob planes](https://github.com/user-attachments/assets/b53b9da5-3a33-42b0-8b4a-b2eedbcd69c0)
 
-Final-tree spawn view captured at the Phase 4 evidence commit (`0cc0d59` tree; visual output unaffected by the later resource-only review fixes). Full per-phase before/after packs are committed under `conductor/tracks/20261210-fidelity-pass-1/verification/`.
+![Spawn view after rework: real shadow-mapped shadows](https://github.com/user-attachments/assets/d81a3435-b5e9-4f5c-948d-b4e3e5ea7859)
+
+Final-tree views captured after the real-shadows rework with the identical script used for the before-views (rectangular blob shadows under cars/creatures visible in the before frames). Full per-phase before/after packs are committed under `conductor/archive/20261210-fidelity-pass-1/verification/`.
 
 ## Review
 
