@@ -305,12 +305,23 @@ The obvious implementation is the click handler adding `is-hidden`, and it flick
   passed — **precache 49 entries / 4,251.98 KiB**; the known chunk-size warning
   is unchanged.
 
-- [ ] **Task: Update affected documentation**
-  - [ ] Amend `product.md` to record the bell as a shipped v1 affordance and the 15-25s first gap as a deliberate deviation from the 60-90s figure, with the reason. A pacing rule that lives only in `tech-stack.md` is one the next track will contradict.
-  - [ ] Record in `tech-stack.md`, with a dated note: the new `GameHud` method, the new rotation method, the first-gap parameter and where its constants live, the synthesized ding, and the fact that the mission-specific pacers' countdowns are not driven by anything.
-  - [ ] Update `docs/playtest.md` with the verification evidence.
-  - [ ] Do not document any out-of-scope item as shipped.
-  - [ ] **Commit:** `docs(conductor): document child-initiated errands`
+- [x] **Task: Update affected documentation**
+  - [x] Amend `product.md` to record the bell as a shipped v1 affordance and the 15-25s first gap as a deliberate deviation from the 60-90s figure, with the reason. A pacing rule that lives only in `tech-stack.md` is one the next track will contradict.
+  - [x] Record in `tech-stack.md`, with a dated note: the new `GameHud` method, the new rotation method, the first-gap parameter and where its constants live, the synthesized ding, and the fact that the mission-specific pacers' countdowns are not driven by anything.
+  - [x] Update `docs/playtest.md` with the verification evidence. (Lands in Task 3's commit below, with the NOT DONE record.)
+  - [x] Do not document any out-of-scope item as shipped.
+  - [x] **Commit:** `docs(conductor): document child-initiated errands`
+
+  **Run (2026-12-10):** `product.md` — the 60–90s figure now carries the
+  15–25s first-gap deviation with its reason in the fire-mission sentence, and
+  the bell is a v1-scope bullet beside the inactivity helper. `tech-stack.md`
+  — a dated **Child-initiated errands (2026-12-10)** note closing the
+  Rendering section: the first-gap options and the `FIRST_CALM_*` constants in
+  `missionRotation.ts`, `MissionRotation.callNow()`, `GameHud.setErrandAvailable`
+  with its pre-HUD no-op in `main.ts`, the synthesized `ding()` answered in the
+  ask handler rather than the spawn path, and the mission-specific pacers'
+  undriven countdowns recorded as still untouched. Biome clean across 165
+  files after both edits.
 
 - [ ] **Task: Perform browser and target-device verification**
   - [ ] Fresh load, untouched: confirm the first errand arrives within 15-25s and that the gap after it is 60-90s.

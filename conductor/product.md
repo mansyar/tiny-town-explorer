@@ -50,7 +50,9 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
   stuck, never penalized.
 - Four missions taking turns through one town-at-a-time gate. "Put Out the
   Kitchen Fire!": fires spawn at a new house ≥2 houses from the previous one
-  with 60–90s calm gaps; tap-to-morph vehicle swap; tap-burst hose (3–4 bursts
+  with 60–90s calm gaps — the first gap of a session is 15–25s, a deliberate
+  deviation so a passive child is not left in silence
+  (`child-initiated-errands_20260926`); tap-to-morph vehicle swap; tap-burst hose (3–4 bursts
   extinguish); confetti resolution. "Ice Cream Delivery": a house orders with a
   bouncing cone + music-note icon (readable at 48px) and one soft jingle; the
   kid taps the truck's ability to jingle it, drives over, and taps the house to
@@ -65,6 +67,11 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
   mission's own site — exactly one per completion, and never during free play.
 - Inactivity helper: after 10s mid-mission, a hand traces the route and
   performs one demo tap.
+- Child-initiated errands: a pulsing bell button sits bottom-left whenever
+  the town is idle. Tapping it asks the town for its next errand — via the
+  same rotation, morph and town-at-a-time gate the calm gap uses — and the
+  bell is gone for the whole errand including its celebration. It names
+  nothing, orders nothing, and carries no text.
 - Parent panel behind a hold-3s filling-ring gate: a sound toggle and a
   helper-hand toggle, icons only. No music toggle (the game ships no music
   track) and no attribution in the UI (the kits are CC0 and ask for none;

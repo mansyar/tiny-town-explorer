@@ -358,6 +358,44 @@ above:
     queue, so the tap would neither commit nor resolve. The answer is worth
     losing; the request is not.
 
+**Child-initiated errands (2026-12-10)** — the bell is one boolean across the
+port and one due-marker in the rotation; nothing else learned a new path to an
+errand.
+  - **First-gap parameter.** `CalmGapPacerOptions.firstMinSeconds` /
+    `firstMaxSeconds` are optional and default to the caller's own range, so
+    `firePacer` and `iceCreamPacer` are unchanged by the option existing. The
+    rotation passes `FIRST_CALM_MIN_SECONDS` (15) and `FIRST_CALM_MAX_SECONDS`
+    (25), both exported from `missionRotation.ts` beside the `CALM_*` constants
+    they sit next to. The dev `?calmGap=` override still wins over both ranges,
+    first included.
+  - **The ask.** `MissionRotation.callNow()` marks the calm gap due and draws
+    nothing; the pacer's `update` stays the only place a house (and so a
+    mission) is handed out, and `tickPacers` stays the only spawn path. An ask
+    made while busy is dropped by the pacer's busy branch rather than queued,
+    which is what makes a second tap harmless without any idempotence flag.
+  - **The bell.** `GameHud.setErrandAvailable(available: boolean)` is the one
+    new HUD method; `main.ts` forwards it as `hud?.setErrandAvailable(...)`, a
+    no-op before the HUD exists, matching the other port methods. The boolean
+    is published every frame from `tickPacers` (`!missions.isBusy()`, read
+    after dispatch) and never carries a mission id — the bell cannot name the
+    errand it is about to cause. `VehicleHud` withdraws the bell on the press
+    itself, so it cannot blink back on screen in the frame before the errand
+    starts.
+  - **The ding.** `audioEngine.ding()` is synthesized (`dingSchedule`, triangle
+    tones), not a sampled `play`, and is answered in `callErrandNow()` in the
+    same turn as the finger — not in `tickPacers`, so town-offered errands stay
+    silent and only a child's own ask rings.
+  - **Still true, and still untouched:** the mission-specific pacers'
+    (`firePacer`, `iceCreamPacer`) internal countdowns are not driven by
+    anything; they remain pre-existing dead timing this track was forbidden to
+    touch. No new asset, precache entry (still **49**, measured **4,251.98
+    KiB**), dependency or visible text. Gates: **935 tests / 70 files**,
+    overall coverage 91.77% statements / 87.73% branches, with
+    `calmGapPacer.ts`, `missionRotation.ts` and `vehicleHud.ts` each at 100%
+    statements. The physical iPad pass and the bell's hand-checked appearance
+    were not performed; they are recorded as outstanding in `docs/playtest.md`
+    and in the track review, not marked done by proxy.
+
 ## Audio
 - **Web Audio API, no wrapper library** — synthesized ice-cream jingle via
   oscillators; CC0 samples decoded to AudioBuffers. First-tap unlock,
