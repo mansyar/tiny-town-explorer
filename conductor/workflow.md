@@ -21,6 +21,10 @@
    input/intent resolution, mission pacing, audio scheduling) is written
    test-first. Visual, scene-setup, asset-loading, and UI-glue code is exempt
    from red/green discipline and verified through build/inspection evidence.
+9. **Fidelity first, budgets are reports.** Build the richest version first;
+   triangle, draw-call, precache, and bundle figures are recorded metrics,
+   never phase gates. Optimization is a later, deliberate track — do not
+   trade quality for size or frame budget unless the spec says so.
 
 ## Workflow Config
 
@@ -44,7 +48,7 @@ coverage:
 verification:
   layers: ["static", "unit"]
   retry: 2
-  manual_exceptions: ["physical iPad verification (iPad 9th-gen floor: touch, layout, performance — issue #11 checklist)"]
+  manual_exceptions: ["physical iPad verification (touch, layout — older-device performance pass deferred to the optimization era)"]
 git:
   base_branch: "main"
   fetch: true

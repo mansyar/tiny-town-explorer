@@ -31,8 +31,8 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-7 | Slim first load — code-split the main chunk and transcode `engine-loop.wav` to compressed audio | chore | low | — | — | user |
-| RM-8 | Prune 314 unused GLBs from the repo into a reference asset pack | chore | low | — | — | user |
+| RM-7 | Slim first load — code-split the main chunk and transcode `engine-loop.wav` to compressed audio (deferred to the optimization era) | chore | low | — | — | user |
+| RM-8 | Prune 314 unused GLBs from the repo into a reference asset pack (deferred to the optimization era) | chore | low | — | — | user |
 | RM-9 | Add opt-in on-device diagnostics export via the parent panel (local only, no network) | feature | low | — | — | user |
 
 ## Dropped

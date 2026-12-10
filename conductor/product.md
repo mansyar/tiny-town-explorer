@@ -15,8 +15,9 @@ migratory cartoon kitchen fires with tap-burst hose sprays, delivering a cone
 to whichever house raises an ice-cream order, clearing the park litter from
 under the garbage truck's wheels, and finding the lost puppy with the siren
 and carrying it home to its owner. Built with Vite + TypeScript + three.js and a
-workbox-precached service worker, it targets 60fps on an iPad 9th gen in any
-orientation, remembers nothing between sessions, and never says a word.
+workbox-precached service worker. It is built fidelity-first — high
+quality and richness first, with size and performance optimization as a
+later, deliberate pass — and it never says a word to the child.
 
 ## Problem & Opportunity
 Digital games for preschoolers are flooded with timers, ads, failure states,
@@ -26,7 +27,7 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
 
 ## Target Audience
 - **Primary:** Children aged 3–5 playing on shared family tablets
-  (iPad 9th gen is the performance floor).
+  (modern tablets first; older-device optimization comes later).
 - **Secondary:** Parents/caregivers who install the app and value zero-text
   design, offline play, kid-safe volume caps, and locked-down settings.
 
@@ -38,6 +39,10 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
 3. **Pure Agency** — every tap gets an immediate, visible response;
    controls never fail.
 4. **Offline First** — fully playable with no Wi-Fi; installable PWA.
+5. **Fidelity First** — build the richest, best-feeling version first. Budgets
+   (triangles, draw calls, precache size, frame time) are reported metrics,
+   never gates; optimization is a later, deliberate pass, not a design-time
+   veto.
 
 ## v1 Scope — Playtest Slice
 - Full low-poly suburban town on a Kenney City Kit (Roads) tile grid (the
@@ -89,7 +94,9 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
   cars. Those static parked cars shipped in `parked-cars_20260922`
   (2026-09-22): four cars on the town's roomiest kerbs (the traffic budget
   lever), bonked rather than blocked, so the truck always carries on.
-- Any persistence or save system — sessions start fresh by design.
+- Blanket no-persistence is lifted: parent preferences may persist across
+  sessions; anything that remembers stays invisible and pressure-free for
+  the child.
 - Any written language in-game, including settings screens.
 
 ## Success Criteria
@@ -97,8 +104,8 @@ works offline on the family tablet. Tiny Town Explorers fills that gap.
   first session.
 - Zero frustration markers in playtests (abandonment, crying, repeated
   ineffective taps) attributable to controls.
-- Stable 60fps on the performance-floor device; fully playable offline
-  after first load.
+- Smooth play on modern tablets (the older-device performance pass comes
+  after fidelity work); fully playable offline after first load.
 - Parents can find and use the parent panel without instructions.
 
 ## Roadmap (v2+)
