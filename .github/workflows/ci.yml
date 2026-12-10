@@ -48,5 +48,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Check build budgets
+      # Report-only (Fidelity First directive, 2026-12-10): prints dist and
+      # precache sizes; always exits 0 and never gates the job.
+      - name: Report build budgets
         run: pnpm check:budgets
