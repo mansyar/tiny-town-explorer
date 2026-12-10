@@ -114,7 +114,9 @@ files; no `src/` changes. Style guides followed (Biome clean).
 
 ## Doc sync
 
-`pending` — set by the post-review sync after review fixes.
+`updated` — `conductor/tech-stack.md` gained a dated CI section (commit
+`f3ecdf0`, pre-review). Review fixes (F-1/F-2) were evidence-only; no
+spec/product/guideline change was needed post-review.
 
 ## History
 
