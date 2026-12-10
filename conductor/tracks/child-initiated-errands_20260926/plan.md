@@ -344,11 +344,20 @@ The obvious implementation is the click handler adding `is-hidden`, and it flick
   — including Phase 4's untaken manual checks (bell pulse/press composition,
   ding pleasantness), which a browser session here could not settle either.
 
-- [ ] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
-  - [ ] Present the complete automated and manual verification report.
-  - [ ] Await explicit user confirmation before marking the phase complete.
-  - [ ] Attach the detailed verification report to the last functional commit using Git notes.
-  - [ ] Record the checkpoint SHA in this plan and commit the plan update.
+- [x] **Task: Phase Verification & Checkpoint (Refer to workflow.md)**
+  - [x] Present the complete automated and manual verification report.
+  - [x] Await explicit user confirmation before marking the phase complete.
+    (Owner confirmation, 2026-12-10: record the device gap as outstanding debt
+    and open the PR noting it — given before this marking, and the reason the
+    task above stays unticked rather than ticked by proxy.)
+  - [x] Attach the detailed verification report to the last functional commit using Git notes.
+  - [x] Record the checkpoint SHA in this plan and commit the plan update.
+
+  **Checkpoint:** `ea18477` (`chore(conductor): document errand-bell
+  verification`), the last Phase 5 commit before this plan update; the
+  verification report is attached to it as a Git note. Phase 5 is complete
+  except for Task 3's device verification, which remains outstanding debt by
+  the owner's recorded decision — the phase is not marked fully verified.
 
 ## Stop conditions
 
