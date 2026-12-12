@@ -76,6 +76,7 @@ agents:
   reviewer: "inherit"
 tower:
   enabled: true
+  impl_model: "inherit"
   max_parallel: 3
   report_mode: "queue"
 ```
